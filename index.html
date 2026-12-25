@@ -4805,23 +4805,35 @@
         });
 
         db.cloud.userInteraction.subscribe((ui) => {
-          currentUserInteraction = ui;
-          if (ui) {
-            isSendingLogin = false;
+              currentUserInteraction = ui;
+              if (ui) {
+               isSendingLogin = false;
+              }
+              updateAuthView();
+             });
+
+             // 主動開啟資料庫連線，讓 Dexie Cloud 開始讀取這台裝置的登入狀態
+             // 若開啟失敗，立刻解除「讀取中」並把錯誤顯示在畫面上，避免無限卡住
+            db.open().catch((err) => {
+             console.error("開啟雲端資料庫失敗：", err);
+             isAuthLoading = false;
+             showCloudConfigError(
+              "無法開啟本機資料庫：" + (err && err.message ? err.message : "請確認沒有其他分頁鎖住資料庫，或按 F12 查看 Console。")
+             );
+             renderSyncBadge();
+             updateAuthView();
+            });
+           } catch (err) {
+            console.error("初始化 Dexie Cloud 失敗：", err);
+            cloudReady = false;
+            isAuthLoading = false;
+            showCloudConfigError(
+              "初始化雲端資料庫失敗：" + (err && err.message ? err.message : "請按 F12 查看 Console。")
+             );
+            renderSyncBadge();
+            updateAuthView();
+           }
           }
-          updateAuthView();
-        });
-      } catch (err) {
-        console.error("初始化 Dexie Cloud 失敗：", err);
-        cloudReady = false;
-        isAuthLoading = false;
-        showCloudConfigError(
-          "初始化雲端資料庫失敗：" + (err && err.message ? err.message : "請按 F12 查看 Console。")
-        );
-        renderSyncBadge();
-        updateAuthView();
-      }
-    }
 
     // --- 啟動初始化 ---
     async function initApp() {
