@@ -1,0 +1,4063 @@
+<!DOCTYPE html>
+<html lang="zh-Hant" data-font-size="medium">
+<head>
+  <meta charset="UTF-8" />
+  <!-- viewport-fit=cover：讓畫面能正確配合 iPhone 瀏海與底部操作列的安全區域 -->
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <!-- theme-color 與 color-scheme：讓手機狀態列、捲軸與原生選單配合深色模式 -->
+  <meta name="theme-color" content="#0f172a" />
+  <meta name="color-scheme" content="dark" />
+  <!-- 第二階段 PWA：連接應用程式說明檔與各種尺寸圖示 -->
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png" />
+  <!-- iPhone／iPad Safari「加入主畫面」專用圖示與獨立開啟設定 -->
+  <link rel="apple-touch-icon" sizes="180x180" href="./icons/apple-touch-icon.png" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="筆記本" />
+  <title>筆記本</title>
+  <style>
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    /* 確保 HTML 的 hidden 屬性永遠能覆蓋 display: flex / grid 等樣式 */
+    [hidden] {
+      display: none !important;
+    }
+
+    /* 使用 CSS 變數統一控制「整個介面」的字體大小，讓小／中／大切換明顯 */
+    :root,
+    :root[data-font-size="medium"] {
+      --h1-size: 26px;
+      --card-title-size: 18px;
+      --title-font-size: 19px;
+      --note-font-size: 17px;
+      --label-size: 15.5px;
+      --btn-size: 15px;
+      --input-font-size: 17px; /* 維持大於等於 16px，避免 iPhone 自動放大 */
+      --small-size: 13.5px;
+      --stat-size: 22px;
+    }
+
+    :root[data-font-size="small"] {
+      --h1-size: 21px;
+      --card-title-size: 15.5px;
+      --title-font-size: 16px;
+      --note-font-size: 14px;
+      --label-size: 13.5px;
+      --btn-size: 13.5px;
+      --input-font-size: 16px; /* 小字體模式下輸入框仍鎖在 16px，照顧 iPhone 體驗 */
+      --small-size: 12px;
+      --stat-size: 18px;
+    }
+
+    :root[data-font-size="large"] {
+      --h1-size: 32px;
+      --card-title-size: 23px;
+      --title-font-size: 25px;
+      --note-font-size: 22px;
+      --label-size: 19px;
+      --btn-size: 18.5px;
+      --input-font-size: 21px;
+      --small-size: 16px;
+      --stat-size: 28px;
+    }
+
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Microsoft JhengHei", sans-serif;
+      background-color: #0f172a;
+      color: #f1f5f9;
+      font-size: var(--note-font-size);
+      line-height: 1.55;
+      /* safe-area-inset：自動避開 iPhone/iPad 的瀏海與底部橫條，避免按鈕被擋住 */
+      padding:
+        calc(16px + env(safe-area-inset-top))
+        calc(16px + env(safe-area-inset-right))
+        calc(92px + env(safe-area-inset-bottom))
+        calc(16px + env(safe-area-inset-left));
+    }
+
+    .container {
+      max-width: 760px;
+      margin: 0 auto;
+    }
+
+    header {
+      margin-bottom: 14px;
+    }
+
+    .header-top {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 6px;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: var(--h1-size);
+      color: #93c5fd;
+      line-height: 1.25;
+    }
+
+    .subtitle {
+      margin: 0;
+      font-size: var(--small-size);
+      color: #94a3b8;
+    }
+
+    .save-state-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      margin-top: 8px;
+    }
+
+    .save-badge {
+      display: inline-block;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: var(--small-size);
+      background-color: #14532d;
+      color: #bbf7d0;
+      border: 1px solid #22c55e;
+    }
+
+    .save-badge.warn {
+      background-color: #451a03;
+      color: #fde68a;
+      border-color: #d97706;
+    }
+
+    .save-badge.info {
+      background-color: #172554;
+      color: #bfdbfe;
+      border-color: #3b82f6;
+    }
+
+    .protocol-warning {
+      margin-top: 10px;
+      padding: 10px 12px;
+      border-radius: 10px;
+      background-color: #451a03;
+      border: 1px solid #f59e0b;
+      color: #fef3c7;
+      font-size: var(--small-size);
+    }
+
+    /* 頂端備份提醒橫幅 */
+    .backup-reminder {
+      margin-top: 12px;
+      padding: 14px;
+      border-radius: 12px;
+      background-color: #1e293b;
+      border: 1.5px solid #f59e0b;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
+    }
+
+    .backup-reminder.preview {
+      border-color: #60a5fa;
+    }
+
+    .reminder-title {
+      margin: 0 0 4px 0;
+      font-size: var(--card-title-size);
+      font-weight: 700;
+      color: #fde68a;
+    }
+
+    .backup-reminder.preview .reminder-title {
+      color: #93c5fd;
+    }
+
+    .reminder-desc {
+      margin: 0 0 12px 0;
+      font-size: var(--small-size);
+      color: #e2e8f0;
+    }
+
+    .reminder-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .btn-reminder-export {
+      min-height: 44px;
+      padding: 6px 16px;
+      font-size: var(--btn-size);
+      font-weight: 600;
+      background-color: #d97706;
+      color: #ffffff;
+      border: 1px solid #fbbf24;
+    }
+
+    .btn-reminder-export:hover {
+      background-color: #b45309;
+    }
+
+    /* 字體大小切換按鈕組 */
+    .font-controls {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 4px;
+    }
+
+    .font-switcher {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      background-color: #1e293b;
+      border: 1px solid #334155;
+      border-radius: 10px;
+      padding: 4px;
+    }
+
+    .font-label {
+      font-size: var(--small-size);
+      color: #94a3b8;
+      padding: 0 6px;
+    }
+
+    .font-btn {
+      min-height: 38px;
+      min-width: 42px;
+      padding: 4px 10px;
+      font-size: var(--btn-size);
+      background-color: transparent;
+      color: #cbd5e1;
+      border: 1px solid transparent;
+      border-radius: 7px;
+    }
+
+    .font-btn:hover {
+      background-color: #334155;
+    }
+
+    .font-btn.active {
+      background-color: #2563eb;
+      color: #ffffff;
+      border-color: #93c5fd;
+      font-weight: 700;
+    }
+
+    .font-feedback {
+      font-size: var(--small-size);
+      color: #86efac;
+      min-height: 1.2em;
+    }
+
+    /* 資料小統計區塊 */
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(105px, 1fr));
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+
+    .stat-box {
+      background-color: #1e293b;
+      border: 1px solid #334155;
+      border-radius: 10px;
+      padding: 10px 8px;
+      text-align: center;
+    }
+
+    .stat-value {
+      display: block;
+      font-size: var(--stat-size);
+      font-weight: 700;
+      color: #93c5fd;
+      line-height: 1.2;
+    }
+
+    .stat-name {
+      display: block;
+      font-size: var(--small-size);
+      color: #94a3b8;
+      margin-top: 2px;
+    }
+
+    .card {
+      background-color: #1e293b;
+      border: 1px solid #334155;
+      border-radius: 14px;
+      padding: 16px;
+      margin-bottom: 16px;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
+    }
+
+    .card-header-row {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .card-title {
+      margin: 0;
+      font-size: var(--card-title-size);
+      color: #f1f5f9;
+    }
+
+    label {
+      display: block;
+      font-size: var(--label-size);
+      font-weight: 600;
+      margin-bottom: 6px;
+      color: #cbd5e1;
+    }
+
+    textarea,
+    input[type="text"],
+    select {
+      width: 100%;
+      font-family: inherit;
+      font-size: var(--input-font-size);
+      padding: 10px 12px;
+      border: 1.5px solid #475569;
+      border-radius: 10px;
+      background-color: #0f172a;
+      color: #f1f5f9;
+      margin-bottom: 12px;
+    }
+
+    textarea::placeholder,
+    input[type="text"]::placeholder {
+      color: #7c8ea6;
+    }
+
+    textarea:focus,
+    input[type="text"]:focus,
+    select:focus {
+      outline: none;
+      border-color: #60a5fa;
+      background-color: #020617;
+    }
+
+    textarea {
+      min-height: 116px;
+      resize: vertical;
+    }
+
+    .helper-text {
+      margin: -6px 0 10px 0;
+      font-size: var(--small-size);
+      color: #94a3b8;
+    }
+
+    .helper-text-tight {
+      margin: 6px 0 0 0;
+      font-size: var(--small-size);
+      color: #94a3b8;
+    }
+
+    /* 備份提醒設定雙欄排版 */
+    .reminder-settings-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+      margin-top: 8px;
+    }
+
+    @media (max-width: 520px) {
+      .reminder-settings-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    /* 草稿暫存提示 */
+    .draft-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      font-size: var(--small-size);
+      color: #fbbf24;
+    }
+
+    .btn-link {
+      min-height: 38px;
+      padding: 4px 10px;
+      font-size: var(--small-size);
+      background-color: #334155;
+      color: #f1f5f9;
+      border: 1px solid #475569;
+      border-radius: 8px;
+    }
+
+    .btn-link:hover {
+      background-color: #475569;
+    }
+
+    /* 按鈕高度維持至少 44px（或隨字體放大），方便手機手指點擊 */
+    button {
+      font-family: inherit;
+      font-size: var(--btn-size);
+      cursor: pointer;
+      border-radius: 10px;
+      border: none;
+      transition: background-color 0.15s ease, border-color 0.15s ease;
+    }
+
+    .btn-primary {
+      width: 100%;
+      min-height: 46px;
+      background-color: #2563eb;
+      color: #ffffff;
+      font-weight: 600;
+      padding: 10px 16px;
+    }
+
+    .btn-primary:hover {
+      background-color: #3b82f6;
+    }
+
+    .btn-secondary {
+      min-height: 44px;
+      padding: 6px 14px;
+      background-color: #334155;
+      color: #f1f5f9;
+      border: 1px solid #475569;
+      font-weight: 600;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .btn-secondary:hover {
+      background-color: #475569;
+    }
+
+    .btn-danger {
+      min-height: 44px;
+      padding: 6px 14px;
+      background-color: #7f1d1d;
+      color: #fee2e2;
+      border: 1px solid #ef4444;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+
+    .btn-danger:hover {
+      background-color: #991b1b;
+    }
+
+    /* 常用標籤快選區（新增區塊內） */
+    .quick-tags-wrap {
+      margin: -4px 0 12px 0;
+    }
+
+    .quick-tags-label {
+      font-size: var(--small-size);
+      color: #94a3b8;
+      margin-bottom: 6px;
+    }
+
+    .tag-cloud {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 8px;
+    }
+
+    .quick-tag-chip {
+      min-height: 38px;
+      padding: 5px 12px;
+      font-size: var(--small-size);
+      background-color: #0f172a;
+      color: #cbd5e1;
+      border: 1px solid #475569;
+      border-radius: 999px;
+    }
+
+    .quick-tag-chip:hover {
+      background-color: #1e3a8a;
+      border-color: #60a5fa;
+      color: #dbeafe;
+    }
+
+    .quick-tag-chip.active {
+      background-color: #2563eb;
+      color: #ffffff;
+      border-color: #93c5fd;
+      font-weight: 600;
+    }
+
+    /* 提示訊息 */
+    .status-message {
+      margin-top: 10px;
+      padding: 10px 12px;
+      border-radius: 8px;
+      font-size: var(--small-size);
+    }
+
+    .status-message.success {
+      background-color: #14532d;
+      border: 1px solid #22c55e;
+      color: #86efac;
+    }
+
+    .status-message.error {
+      background-color: #450a0a;
+      border: 1px solid #ef4444;
+      color: #fca5a5;
+    }
+
+    /* 檢視分頁：使用中 / 封存區 / 垃圾桶 */
+    .tabs {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+
+    .tab-btn {
+      min-height: 46px;
+      padding: 8px 4px;
+      background-color: #1e293b;
+      color: #cbd5e1;
+      border: 1.5px solid #334155;
+      font-weight: 600;
+      font-size: var(--btn-size);
+      word-break: keep-all;
+    }
+
+    .tab-btn:hover {
+      background-color: #334155;
+    }
+
+    .tab-btn.active {
+      background-color: #1e3a8a;
+      color: #ffffff;
+      border-color: #60a5fa;
+    }
+
+    /* 搜尋與篩選控制區 */
+    .search-row,
+    .edit-tag-row,
+    .tag-tools-row {
+      display: flex;
+      gap: 8px;
+      align-items: stretch;
+      margin-bottom: 10px;
+    }
+
+    .search-row input[type="text"],
+    .edit-tag-row input[type="text"],
+    .tag-tools-row input[type="text"],
+    .tag-tools-row select {
+      margin-bottom: 0;
+      flex: 1;
+      min-width: 0;
+    }
+
+    .tag-tools-row select {
+      flex: 0 0 185px;
+    }
+
+    @media (max-width: 520px) {
+      .tag-tools-row {
+        flex-direction: column;
+      }
+      .tag-tools-row select {
+        flex: 1;
+      }
+    }
+
+    .filter-switches {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+      margin-bottom: 12px;
+    }
+
+    .segmented {
+      display: inline-flex;
+      flex-wrap: wrap;
+      background-color: #0f172a;
+      border: 1px solid #475569;
+      border-radius: 10px;
+      padding: 3px;
+      gap: 2px;
+    }
+
+    .seg-btn {
+      min-height: 38px;
+      padding: 4px 11px;
+      font-size: var(--small-size);
+      background-color: transparent;
+      color: #cbd5e1;
+      border-radius: 7px;
+      font-weight: 500;
+    }
+
+    .seg-btn:hover {
+      background-color: #1e293b;
+    }
+
+    .seg-btn.active {
+      background-color: #2563eb;
+      color: #ffffff;
+      font-weight: 600;
+    }
+
+    .seg-btn.exclude-active {
+      background-color: #b91c1c;
+      color: #ffffff;
+      font-weight: 600;
+    }
+
+    .toggle-pill {
+      min-height: 42px;
+      padding: 6px 12px;
+      font-size: var(--small-size);
+      background-color: #0f172a;
+      color: #cbd5e1;
+      border: 1.5px solid #475569;
+      border-radius: 10px;
+      font-weight: 600;
+    }
+
+    .toggle-pill:hover {
+      background-color: #334155;
+    }
+
+    .toggle-pill.active {
+      background-color: #854d0e;
+      color: #fef08a;
+      border-color: #eab308;
+    }
+
+    .active-filters-bar {
+      padding: 8px 12px;
+      margin-bottom: 12px;
+      border-radius: 8px;
+      background-color: #0f172a;
+      border: 1px solid #334155;
+      font-size: var(--small-size);
+      color: #cbd5e1;
+      word-break: break-word;
+    }
+
+    .tag-cloud-header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      border-top: 1px solid #334155;
+      padding-top: 12px;
+      margin-bottom: 8px;
+    }
+
+    .tag-cloud-title {
+      font-size: var(--small-size);
+      font-weight: 600;
+      color: #cbd5e1;
+    }
+
+    /* 標籤按鈕（查詢／排除兩種高亮顏色） */
+    .tag-chip {
+      min-height: 40px;
+      padding: 6px 12px;
+      font-size: var(--btn-size);
+      background-color: #172554;
+      color: #bfdbfe;
+      border: 1px solid #3b82f6;
+      border-radius: 999px;
+    }
+
+    .tag-chip:hover {
+      background-color: #1e3a8a;
+    }
+
+    .tag-chip.active {
+      background-color: #2563eb;
+      color: #ffffff;
+      border-color: #93c5fd;
+      font-weight: 600;
+    }
+
+    .tag-chip.excluded {
+      background-color: #7f1d1d;
+      color: #fecaca;
+      border-color: #f87171;
+      font-weight: 600;
+      text-decoration: line-through;
+    }
+
+    /* 垃圾桶提示條 */
+    .trash-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      padding: 12px 14px;
+      margin-bottom: 12px;
+      border-radius: 12px;
+      background-color: #3f1d2e;
+      border: 1px solid #9f1239;
+      color: #fecdd3;
+      font-size: var(--small-size);
+    }
+
+    .result-count {
+      margin: 0 0 12px 0;
+      font-size: var(--small-size);
+      color: #94a3b8;
+    }
+
+    .note-list {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      margin-bottom: 20px;
+    }
+
+    .note-card {
+      background-color: #1e293b;
+      border-radius: 12px;
+      padding: 14px;
+      border: 1px solid #334155;
+    }
+
+    .note-card.editing {
+      border-color: #60a5fa;
+      box-shadow: 0 0 0 1px rgba(96, 165, 250, 0.35);
+    }
+
+    .note-card.trashed {
+      border-style: dashed;
+      border-color: #991b1b;
+    }
+
+    .note-title {
+      margin: 0 0 8px 0;
+      font-size: var(--title-font-size);
+      font-weight: 700;
+      color: #e2e8f0;
+      word-break: break-word;
+    }
+
+    /* pre-wrap：保留原本輸入的換行，並避免超長文字撐破版面 */
+    .note-text {
+      margin: 0 0 8px 0;
+      white-space: pre-wrap;
+      word-break: break-word;
+      font-size: var(--note-font-size);
+      color: #f1f5f9;
+    }
+
+    /* 長筆記折疊樣式：最多先顯示 5 行 */
+    .note-text.collapsed {
+      display: -webkit-box;
+      -webkit-line-clamp: 5;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+
+    .btn-expand {
+      min-height: 36px;
+      padding: 4px 10px;
+      margin-bottom: 10px;
+      font-size: var(--small-size);
+      background-color: #0f172a;
+      color: #93c5fd;
+      border: 1px solid #334155;
+      border-radius: 8px;
+    }
+
+    .btn-expand:hover {
+      background-color: #172554;
+      border-color: #60a5fa;
+    }
+
+    .note-tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 10px;
+      margin-top: 4px;
+    }
+
+    .note-tag {
+      min-height: 38px;
+      padding: 4px 11px;
+      font-size: var(--small-size);
+      background-color: #0f172a;
+      color: #cbd5e1;
+      border: 1px solid #475569;
+      border-radius: 999px;
+    }
+
+    .note-tag:hover {
+      background-color: #172554;
+      border-color: #60a5fa;
+      color: #bfdbfe;
+    }
+
+    .note-tag.active {
+      background-color: #2563eb;
+      color: #ffffff;
+      border-color: #93c5fd;
+      font-weight: 600;
+    }
+
+    /* 編輯模式內的既有標籤與自動草稿提示 */
+    .edit-header-row {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+      margin-bottom: 12px;
+    }
+
+    .edit-heading {
+      margin: 0;
+      font-size: var(--card-title-size);
+      font-weight: 600;
+      color: #93c5fd;
+    }
+
+    .edit-draft-notice {
+      font-size: var(--small-size);
+      color: #fbbf24;
+    }
+
+    .edit-tags-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 12px;
+      min-height: 32px;
+      align-items: center;
+    }
+
+    .edit-tag-remove {
+      min-height: 38px;
+      padding: 4px 12px;
+      font-size: var(--small-size);
+      background-color: #172554;
+      color: #dbeafe;
+      border: 1px solid #3b82f6;
+      border-radius: 999px;
+    }
+
+    .edit-tag-remove:hover {
+      background-color: #7f1d1d;
+      border-color: #ef4444;
+      color: #fee2e2;
+    }
+
+    .edit-error {
+      margin: 0 0 10px 0;
+      padding: 8px 10px;
+      border-radius: 8px;
+      font-size: var(--small-size);
+      background-color: #450a0a;
+      border: 1px solid #ef4444;
+      color: #fca5a5;
+    }
+
+    .edit-actions {
+      display: flex;
+      gap: 8px;
+      margin-top: 4px;
+    }
+
+    .edit-actions .btn-primary {
+      flex: 1;
+      width: auto;
+    }
+
+    .muted {
+      font-size: var(--small-size);
+      color: #94a3b8;
+    }
+
+    .note-footer {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      border-top: 1px solid #334155;
+      padding-top: 10px;
+    }
+
+    .note-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-left: auto;
+    }
+
+    .btn-action,
+    .btn-edit,
+    .btn-archive,
+    .btn-restore,
+    .btn-delete {
+      min-height: 40px;
+      padding: 4px 12px;
+      font-size: var(--small-size);
+    }
+
+    .btn-action {
+      background-color: #334155;
+      color: #f1f5f9;
+      border: 1px solid #475569;
+    }
+
+    .btn-action:hover {
+      background-color: #475569;
+    }
+
+    .btn-edit {
+      background-color: #172554;
+      color: #bfdbfe;
+      border: 1px solid #3b82f6;
+    }
+
+    .btn-edit:hover {
+      background-color: #1e3a8a;
+    }
+
+    .btn-archive {
+      background-color: #1c1917;
+      color: #fde68a;
+      border: 1px solid #a16207;
+    }
+
+    .btn-archive:hover {
+      background-color: #422006;
+    }
+
+    .btn-restore {
+      background-color: #14532d;
+      color: #bbf7d0;
+      border: 1px solid #22c55e;
+    }
+
+    .btn-restore:hover {
+      background-color: #166534;
+    }
+
+    .btn-delete {
+      background-color: #450a0a;
+      color: #fca5a5;
+      border: 1px solid #991b1b;
+    }
+
+    .btn-delete:hover {
+      background-color: #7f1d1d;
+    }
+
+    .empty-state {
+      text-align: center;
+      color: #94a3b8;
+      padding: 24px 12px;
+      background-color: #1e293b;
+      border-radius: 12px;
+      border: 1px dashed #475569;
+      font-size: var(--note-font-size);
+    }
+
+    /* 可折疊管理工具面板 */
+    details.tool-panel {
+      background-color: #1e293b;
+      border: 1px solid #334155;
+      border-radius: 14px;
+      margin-bottom: 12px;
+      overflow: hidden;
+    }
+
+    details.tool-panel summary {
+      cursor: pointer;
+      padding: 14px 16px;
+      font-weight: 600;
+      font-size: var(--card-title-size);
+      color: #93c5fd;
+      list-style: none;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      user-select: none;
+      gap: 8px;
+    }
+
+    details.tool-panel summary::-webkit-details-marker {
+      display: none;
+    }
+
+    details.tool-panel summary::after {
+      content: "展開 ＋";
+      font-size: var(--small-size);
+      color: #94a3b8;
+      font-weight: 400;
+      white-space: nowrap;
+    }
+
+    details.tool-panel[open] summary::after {
+      content: "收合 −";
+    }
+
+    details.tool-panel[open] summary {
+      border-bottom: 1px solid #334155;
+    }
+
+    .tool-body {
+      padding: 14px 16px;
+    }
+
+    .sub-section {
+      margin-top: 16px;
+      padding-top: 14px;
+      border-top: 1px solid #334155;
+    }
+
+    .sub-section-title {
+      margin: 0 0 8px 0;
+      font-size: var(--label-size);
+      color: #e2e8f0;
+    }
+
+    .tool-actions-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 6px;
+    }
+
+    .radio-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin: 10px 0;
+      font-size: var(--small-size);
+      color: #cbd5e1;
+    }
+
+    .radio-option {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-weight: 400;
+      margin: 0;
+      cursor: pointer;
+    }
+
+    .radio-option input[type="radio"] {
+      width: 18px;
+      height: 18px;
+      margin: 0;
+    }
+
+    .file-label {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 44px;
+      padding: 6px 16px;
+      background-color: #334155;
+      color: #f1f5f9;
+      border: 1px solid #475569;
+      border-radius: 10px;
+      font-weight: 600;
+      font-size: var(--btn-size);
+      cursor: pointer;
+      margin-bottom: 0;
+    }
+
+    .file-label:hover {
+      background-color: #475569;
+    }
+
+    .file-input-hidden {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      opacity: 0;
+      overflow: hidden;
+    }
+
+    /* 本機自動快照清單 */
+    .snapshot-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-top: 8px;
+    }
+
+    .snapshot-item {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 12px;
+      border-radius: 10px;
+      background-color: #0f172a;
+      border: 1px solid #334155;
+      font-size: var(--small-size);
+    }
+
+    .snapshot-info {
+      color: #cbd5e1;
+    }
+
+    .snapshot-reason {
+      display: block;
+      color: #93c5fd;
+      font-weight: 600;
+      margin-bottom: 2px;
+    }
+
+    .shortcut-list {
+      margin: 0;
+      padding-left: 20px;
+      color: #cbd5e1;
+      font-size: var(--small-size);
+    }
+
+    .shortcut-list li {
+      margin-bottom: 6px;
+    }
+
+    kbd {
+      display: inline-block;
+      padding: 2px 6px;
+      font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+      font-size: 0.9em;
+      background-color: #0f172a;
+      color: #93c5fd;
+      border: 1px solid #475569;
+      border-radius: 5px;
+    }
+
+    /* 底部即時復原提示列（避開 iPhone 底部橫條） */
+    .undo-toast {
+      position: fixed;
+      left: 50%;
+      transform: translateX(-50%);
+      bottom: calc(16px + env(safe-area-inset-bottom));
+      width: min(calc(100% - 24px), 540px);
+      background-color: #1e293b;
+      border: 1.5px solid #60a5fa;
+      border-radius: 12px;
+      padding: 10px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.55);
+      z-index: 1000;
+    }
+
+    .undo-toast-text {
+      font-size: var(--small-size);
+      color: #f1f5f9;
+    }
+
+    .undo-toast-actions {
+      display: flex;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+  </style>
+</head>
+<body data-font-size="medium">
+  <main class="container">
+    <header>
+      <div class="header-top">
+        <h1>筆記本</h1>
+        <div class="font-controls">
+          <div class="font-switcher" role="group" aria-label="調整整站字體大小">
+            <span class="font-label">字體</span>
+            <button id="fontSmallBtn" type="button" class="font-btn" aria-pressed="false">小</button>
+            <button id="fontMediumBtn" type="button" class="font-btn active" aria-pressed="true">中</button>
+            <button id="fontLargeBtn" type="button" class="font-btn" aria-pressed="false">大</button>
+          </div>
+          <span id="fontFeedback" class="font-feedback" aria-live="polite"></span>
+        </div>
+      </div>
+      <p class="subtitle">第二階段 PWA 版（深色）：雙層本機保存＋備份提醒＋離線開啟</p>
+      <div class="save-state-row">
+        <span id="saveStateBadge" class="save-badge">本機自動保護啟動中…</span>
+        <span id="pwaStatusBadge" class="save-badge info">離線保護啟動中…</span>
+      </div>
+      <div id="fileProtocolWarn" class="protocol-warning" hidden>
+        提醒：你目前是直接雙擊打開檔案（file://），部分瀏覽器會限制資料留存，而且離線功能不會生效。建議改用本機伺服器打開 http://localhost:8000 ，草稿、雙層備份與離線開啟才能穩定運作。
+      </div>
+
+      <!-- 頂端備份提醒橫幅（符合天數或異動筆數條件時自動顯示） -->
+      <aside id="backupReminderBanner" class="backup-reminder" role="alert" hidden>
+        <p id="reminderTitle" class="reminder-title">建議下載一份筆記備份檔</p>
+        <p id="reminderDesc" class="reminder-desc"></p>
+        <div class="reminder-actions">
+          <button id="reminderExportBtn" type="button" class="btn-reminder-export">立即匯出備份</button>
+          <button id="reminderSnoozeBtn" type="button" class="btn-secondary">稍後提醒（24 小時）</button>
+          <button id="reminderSettingsBtn" type="button" class="btn-secondary">調整設定</button>
+        </div>
+      </aside>
+    </header>
+
+    <!-- 資料小統計 -->
+    <section class="stats-grid" aria-label="資料小統計">
+      <div class="stat-box">
+        <span id="statActive" class="stat-value">0</span>
+        <span class="stat-name">使用中筆記</span>
+      </div>
+      <div class="stat-box">
+        <span id="statTags" class="stat-value">0</span>
+        <span class="stat-name">標籤總數</span>
+      </div>
+      <div class="stat-box">
+        <span id="statUntagged" class="stat-value">0</span>
+        <span class="stat-name">未加標籤</span>
+      </div>
+      <div class="stat-box">
+        <span id="statArchived" class="stat-value">0</span>
+        <span class="stat-name">封存中</span>
+      </div>
+      <div class="stat-box">
+        <span id="statTrash" class="stat-value">0</span>
+        <span class="stat-name">垃圾桶</span>
+      </div>
+    </section>
+
+    <!-- 新增筆記區塊 -->
+    <section class="card" aria-label="新增筆記">
+      <div class="card-header-row">
+        <h2 class="card-title">新增文字與標籤</h2>
+        <div class="draft-bar">
+          <span id="draftStatus" hidden></span>
+          <button id="clearDraftBtn" type="button" class="btn-link" hidden>清空草稿</button>
+        </div>
+      </div>
+      <form id="noteForm">
+        <label for="titleInput">標題（選填）</label>
+        <input
+          id="titleInput"
+          type="text"
+          placeholder="可留空"
+        />
+
+        <label for="noteInput">文字內容</label>
+        <textarea
+          id="noteInput"
+          placeholder="在這裡貼上或輸入想儲存的文字（打字會自動暫存草稿；電腦可按 Ctrl + Enter 儲存）"
+        ></textarea>
+
+        <label for="tagInput">標籤（可填多個）</label>
+        <input
+          id="tagInput"
+          type="text"
+          placeholder=""
+        />
+        <p class="helper-text">多個標籤可用「逗號」或「空白」分開，重複的標籤會自動合併。</p>
+
+        <!-- 常用標籤快選 -->
+        <div class="quick-tags-wrap">
+          <div class="quick-tags-label">常用標籤快選（點一下加入或移除）：</div>
+          <div id="quickTagPool" class="tag-cloud"></div>
+        </div>
+
+        <button type="submit" class="btn-primary">儲存這段文字</button>
+      </form>
+      <div id="statusMessage" class="status-message" role="status" hidden></div>
+    </section>
+
+    <!-- 檢視分頁切換 -->
+    <nav class="tabs" role="tablist" aria-label="筆記分類檢視">
+      <button id="tabActive" type="button" role="tab" class="tab-btn active" aria-selected="true">
+        使用中 (<span id="tabActiveCount">0</span>)
+      </button>
+      <button id="tabArchive" type="button" role="tab" class="tab-btn" aria-selected="false">
+        封存區 (<span id="tabArchiveCount">0</span>)
+      </button>
+      <button id="tabTrash" type="button" role="tab" class="tab-btn" aria-selected="false">
+        垃圾桶 (<span id="tabTrashCount">0</span>)
+      </button>
+    </nav>
+
+    <!-- 查詢與篩選區塊 -->
+    <section id="filterCard" class="card" aria-label="查詢標籤">
+      <div class="card-header-row">
+        <h2 class="card-title">用標籤查詢與篩選</h2>
+        <button id="clearFiltersBtn" type="button" class="btn-link" hidden>清除全部條件</button>
+      </div>
+
+      <label for="searchInput">包含的標籤（可用逗號或空白分隔）</label>
+      <div class="search-row">
+        <input
+          id="searchInput"
+          type="text"
+          placeholder="輸入要找的標籤（電腦可按 / 快速跳到這裡）"
+        />
+      </div>
+
+      <div class="filter-switches">
+        <div class="segmented" role="group" aria-label="多標籤比對方式">
+          <button id="matchAnyBtn" type="button" class="seg-btn active" aria-pressed="true">符合任一</button>
+          <button id="matchAllBtn" type="button" class="seg-btn" aria-pressed="false">同時符合全部</button>
+        </div>
+
+        <button id="untaggedBtn" type="button" class="toggle-pill" aria-pressed="false">
+          只看未加標籤
+        </button>
+      </div>
+
+      <label for="excludeInput">排除的標籤（含以下任一標籤就不顯示）</label>
+      <div class="search-row">
+        <input
+          id="excludeInput"
+          type="text"
+          placeholder="排除優先於包含"
+        />
+      </div>
+
+      <div id="activeFiltersBar" class="active-filters-bar" hidden></div>
+
+      <div class="tag-cloud-header">
+        <span class="tag-cloud-title">點擊下方標籤按鈕的動作：</span>
+        <div class="segmented" role="group" aria-label="標籤按鈕點選模式">
+          <button id="clickModeIncludeBtn" type="button" class="seg-btn active" aria-pressed="true">加入查詢</button>
+          <button id="clickModeExcludeBtn" type="button" class="seg-btn" aria-pressed="false">改為排除</button>
+        </div>
+      </div>
+
+      <div class="tag-tools-row">
+        <input
+          id="tagFilterInput"
+          type="text"
+          placeholder="搜尋下方標籤名稱..."
+          aria-label="搜尋下方標籤名稱"
+        />
+        <select id="tagSortSelect" aria-label="標籤排序方式">
+          <option value="count">依使用次數（高到低）</option>
+          <option value="alpha">依名稱順序</option>
+        </select>
+      </div>
+
+      <div id="tagCloud" class="tag-cloud"></div>
+    </section>
+
+    <!-- 垃圾桶管理列 -->
+    <div id="trashToolbar" class="trash-toolbar" hidden>
+      <span>刪除的筆記會暫存在這裡，可按「復原」救回，或永久刪除釋放空間。</span>
+      <button id="emptyTrashBtn" type="button" class="btn-danger">清空垃圾桶</button>
+    </div>
+
+    <!-- 筆記顯示區塊 -->
+    <section aria-label="筆記列表">
+      <p id="resultCount" class="result-count"></p>
+      <div id="noteList" class="note-list"></div>
+    </section>
+
+    <!-- 工具區 1：標籤全域改名／合併／刪除 -->
+    <details class="tool-panel">
+      <summary>標籤管理（全域改名／合併／刪除）</summary>
+      <div class="tool-body">
+        <p class="helper-text-tight" style="margin-top:0; margin-bottom:10px;">
+          會一次套用至所有「使用中」與「封存區」的筆記，修改前會自動拍一份快照留存。
+        </p>
+
+        <label for="globalTagSelect">1. 選擇要管理的標籤</label>
+        <select id="globalTagSelect"></select>
+
+        <label for="globalTagNewInput">2. 新標籤名稱（改名或合併用）</label>
+        <input
+          id="globalTagNewInput"
+          type="text"
+          placeholder="輸入新名稱；若輸入已存在的標籤名稱，會自動合併"
+        />
+
+        <div class="tool-actions-row">
+          <button id="renameTagBtn" type="button" class="btn-secondary">改名／合併標籤</button>
+          <button id="deleteTagBtn" type="button" class="btn-danger">刪除這個標籤</button>
+        </div>
+
+        <div id="globalTagStatus" class="status-message" role="status" hidden></div>
+      </div>
+    </details>
+
+    <!-- 工具區 2：雙層防丟、備份提醒設定、自動快照與匯出／匯入 -->
+    <details id="backupPanel" class="tool-panel">
+      <summary>防丟保險與備份（提醒設定／自動快照／匯出／匯入）</summary>
+      <div class="tool-body">
+        <p class="helper-text-tight" style="margin-top:0; margin-bottom:10px;">
+          程式已自動啟用「草稿即時暫存＋雙層本機備份＋離線開啟」。但因為 iPhone／iPad 長時間沒開網頁 App 時系統仍可能清掉網站暫存，定期下載 JSON 備份檔最安心（第三階段會再加上雲端自動同步）。
+        </p>
+
+        <button id="exportBtn" type="button" class="btn-primary" style="margin-bottom:8px;">
+          匯出全部筆記（下載 .json 備份檔）
+        </button>
+        <p id="lastExportInfo" class="muted" style="margin:0 0 12px 0;"></p>
+
+        <!-- 備份提醒設定區 -->
+        <div class="sub-section">
+          <h3 class="sub-section-title">備份提醒設定</h3>
+          <p id="reminderStatusSummary" class="muted" style="margin:0 0 8px 0;"></p>
+          <div class="reminder-settings-grid">
+            <div>
+              <label for="reminderDaysSelect">超過幾天沒備份就提醒</label>
+              <select id="reminderDaysSelect">
+                <option value="0">關閉天數提醒</option>
+                <option value="3">每 3 天</option>
+                <option value="7">每 7 天（推薦）</option>
+                <option value="14">每 14 天</option>
+                <option value="30">每 30 天</option>
+              </select>
+            </div>
+            <div>
+              <label for="reminderChangesSelect">累積幾次新增／修改就提醒</label>
+              <select id="reminderChangesSelect">
+                <option value="0">關閉次數提醒</option>
+                <option value="3">每 3 次</option>
+                <option value="5">每 5 次（推薦）</option>
+                <option value="10">每 10 次</option>
+                <option value="20">每 20 次</option>
+              </select>
+            </div>
+          </div>
+          <div class="tool-actions-row">
+            <button id="previewReminderBtn" type="button" class="btn-secondary">預覽提醒橫幅</button>
+            <button id="clearSnoozeBtn" type="button" class="btn-secondary" hidden>取消「稍後提醒」</button>
+          </div>
+        </div>
+
+        <div class="sub-section">
+          <h3 class="sub-section-title">匯入備份檔</h3>
+          <label style="margin-bottom:4px;">匯入方式</label>
+          <div class="radio-row">
+            <label class="radio-option">
+              <input id="importModeMerge" type="radio" name="importMode" value="merge" checked />
+              合併匯入（推薦，相同筆記保留較新修改）
+            </label>
+            <label class="radio-option">
+              <input id="importModeOverwrite" type="radio" name="importMode" value="overwrite" />
+              完全覆蓋目前全部資料（覆蓋前會自動留快照）
+            </label>
+          </div>
+
+          <div class="tool-actions-row">
+            <label for="importFileInput" class="file-label">選擇備份檔（.json）並匯入</label>
+            <input id="importFileInput" class="file-input-hidden" type="file" accept=".json,application/json" />
+          </div>
+
+          <div id="backupStatus" class="status-message" role="status" hidden></div>
+        </div>
+
+        <!-- 本機持久保存權限申請 -->
+        <div class="sub-section">
+          <h3 class="sub-section-title">加強本機防清除保護</h3>
+          <p id="persistStatusText" class="muted" style="margin:0 0 8px 0;">正在檢查瀏覽器保存權限…</p>
+          <button id="requestPersistBtn" type="button" class="btn-secondary" hidden>
+            向瀏覽器申請「優先保留資料」
+          </button>
+        </div>
+
+        <!-- 本機自動歷史快照（IndexedDB） -->
+        <div class="sub-section">
+          <h3 class="sub-section-title">本機自動歷史快照（最多保留最近 10 份）</h3>
+          <p class="helper-text-tight" style="margin-top:0;">
+            即使平常忘了手動存檔或匯出，系統在刪除、覆蓋匯入與改標籤前也會先存下歷史快照。
+          </p>
+          <div id="snapshotList" class="snapshot-list"></div>
+        </div>
+      </div>
+    </details>
+
+    <!-- 工具區 3：電腦鍵盤快捷鍵說明 -->
+    <details class="tool-panel">
+      <summary>電腦鍵盤快捷鍵說明</summary>
+      <div class="tool-body">
+        <ul class="shortcut-list">
+          <li><kbd>Ctrl</kbd> + <kbd>Enter</kbd>（Mac 為 <kbd>⌘</kbd> + <kbd>Enter</kbd>）：在新增區直接儲存筆記；在編輯卡片中直接儲存修改。</li>
+          <li><kbd>/</kbd>（斜線鍵）：不在打字狀態下，快速跳到「包含的標籤」查詢框。</li>
+          <li><kbd>Esc</kbd>：取消目前的編輯（有未存修改會先確認），或在搜尋框中清空文字／取消輸入焦點。</li>
+        </ul>
+      </div>
+    </details>
+  </main>
+
+  <!-- 底部即時復原提示列（避開 iPhone 底部橫條） -->
+  <div id="undoToast" class="undo-toast" role="status" hidden>
+    <span id="undoText" class="undo-toast-text">已移至垃圾桶</span>
+    <div class="undo-toast-actions">
+      <button id="undoBtn" type="button" class="btn-restore">復原</button>
+      <button id="undoCloseBtn" type="button" class="btn-action">關閉</button>
+    </div>
+  </div>
+
+  <script>
+    "use strict";
+
+    // localStorage 儲存鍵名：維持原有鍵名，確保先前存的測試筆記與設定直接保留
+    const STORAGE_KEY = "tagged_notes_v1";
+    const STORAGE_META_KEY = "tagged_notes_meta_v1";
+    const DRAFT_KEY = "tagged_notes_draft_v1";
+    const EDIT_DRAFT_KEY = "tagged_notes_edit_draft_v1";
+    const PREFS_KEY = "tagged_notes_prefs_v1";
+
+    // IndexedDB（瀏覽器大倉庫）設定：用來做雙層鏡像備份與最近 10 份自動歷史快照
+    const IDB_NAME = "multi_tag_notes_db_v1";
+    const IDB_VERSION = 1;
+    const IDB_BACKUP_STORE = "backup";
+    const IDB_SNAPSHOT_STORE = "snapshots";
+    const MAX_SNAPSHOTS = 10;
+    const AUTO_SNAPSHOT_INTERVAL_MS = 60 * 1000;
+
+    // 備份提醒可選門檻與「稍後提醒」時間（24 小時）
+    const VALID_REMINDER_DAYS = [0, 3, 7, 14, 30];
+    const VALID_REMINDER_CHANGES = [0, 3, 5, 10, 20];
+    const SNOOZE_DURATION_MS = 24 * 60 * 60 * 1000;
+    const DAY_MS = 24 * 60 * 60 * 1000;
+
+    // 長筆記折疊門檻
+    const COLLAPSE_CHAR_LIMIT = 220;
+    const COLLAPSE_LINE_LIMIT = 6;
+
+    // 取得畫面上的主要元件
+    const fontSmallBtn = document.getElementById("fontSmallBtn");
+    const fontMediumBtn = document.getElementById("fontMediumBtn");
+    const fontLargeBtn = document.getElementById("fontLargeBtn");
+    const fontFeedback = document.getElementById("fontFeedback");
+    const saveStateBadge = document.getElementById("saveStateBadge");
+    const pwaStatusBadge = document.getElementById("pwaStatusBadge");
+    const fileProtocolWarn = document.getElementById("fileProtocolWarn");
+
+    const backupReminderBanner = document.getElementById("backupReminderBanner");
+    const reminderTitle = document.getElementById("reminderTitle");
+    const reminderDesc = document.getElementById("reminderDesc");
+    const reminderExportBtn = document.getElementById("reminderExportBtn");
+    const reminderSnoozeBtn = document.getElementById("reminderSnoozeBtn");
+    const reminderSettingsBtn = document.getElementById("reminderSettingsBtn");
+
+    const statActive = document.getElementById("statActive");
+    const statTags = document.getElementById("statTags");
+    const statUntagged = document.getElementById("statUntagged");
+    const statArchived = document.getElementById("statArchived");
+    const statTrash = document.getElementById("statTrash");
+
+    const noteForm = document.getElementById("noteForm");
+    const titleInput = document.getElementById("titleInput");
+    const noteInput = document.getElementById("noteInput");
+    const tagInput = document.getElementById("tagInput");
+    const quickTagPool = document.getElementById("quickTagPool");
+    const draftStatus = document.getElementById("draftStatus");
+    const clearDraftBtn = document.getElementById("clearDraftBtn");
+    const statusMessage = document.getElementById("statusMessage");
+
+    const tabActive = document.getElementById("tabActive");
+    const tabArchive = document.getElementById("tabArchive");
+    const tabTrash = document.getElementById("tabTrash");
+    const tabActiveCount = document.getElementById("tabActiveCount");
+    const tabArchiveCount = document.getElementById("tabArchiveCount");
+    const tabTrashCount = document.getElementById("tabTrashCount");
+
+    const filterCard = document.getElementById("filterCard");
+    const clearFiltersBtn = document.getElementById("clearFiltersBtn");
+    const searchInput = document.getElementById("searchInput");
+    const excludeInput = document.getElementById("excludeInput");
+    const matchAnyBtn = document.getElementById("matchAnyBtn");
+    const matchAllBtn = document.getElementById("matchAllBtn");
+    const untaggedBtn = document.getElementById("untaggedBtn");
+    const activeFiltersBar = document.getElementById("activeFiltersBar");
+    const clickModeIncludeBtn = document.getElementById("clickModeIncludeBtn");
+    const clickModeExcludeBtn = document.getElementById("clickModeExcludeBtn");
+    const tagFilterInput = document.getElementById("tagFilterInput");
+    const tagSortSelect = document.getElementById("tagSortSelect");
+    const tagCloud = document.getElementById("tagCloud");
+
+    const trashToolbar = document.getElementById("trashToolbar");
+    const emptyTrashBtn = document.getElementById("emptyTrashBtn");
+    const resultCount = document.getElementById("resultCount");
+    const noteList = document.getElementById("noteList");
+
+    const globalTagSelect = document.getElementById("globalTagSelect");
+    const globalTagNewInput = document.getElementById("globalTagNewInput");
+    const renameTagBtn = document.getElementById("renameTagBtn");
+    const deleteTagBtn = document.getElementById("deleteTagBtn");
+    const globalTagStatus = document.getElementById("globalTagStatus");
+
+    const backupPanel = document.getElementById("backupPanel");
+    const exportBtn = document.getElementById("exportBtn");
+    const lastExportInfo = document.getElementById("lastExportInfo");
+    const reminderStatusSummary = document.getElementById("reminderStatusSummary");
+    const reminderDaysSelect = document.getElementById("reminderDaysSelect");
+    const reminderChangesSelect = document.getElementById("reminderChangesSelect");
+    const previewReminderBtn = document.getElementById("previewReminderBtn");
+    const clearSnoozeBtn = document.getElementById("clearSnoozeBtn");
+    const importModeMerge = document.getElementById("importModeMerge");
+    const importModeOverwrite = document.getElementById("importModeOverwrite");
+    const importFileInput = document.getElementById("importFileInput");
+    const backupStatus = document.getElementById("backupStatus");
+    const persistStatusText = document.getElementById("persistStatusText");
+    const requestPersistBtn = document.getElementById("requestPersistBtn");
+    const snapshotList = document.getElementById("snapshotList");
+
+    const undoToast = document.getElementById("undoToast");
+    const undoText = document.getElementById("undoText");
+    const undoBtn = document.getElementById("undoBtn");
+    const undoCloseBtn = document.getElementById("undoCloseBtn");
+
+    // 狀態變數
+    let activeTab = "active";
+    let tagClickMode = "include";
+    let untaggedOnly = false;
+    const expandedNoteIds = new Set();
+
+    let statusTimer = null;
+    let globalTagStatusTimer = null;
+    let backupStatusTimer = null;
+    let fontFeedbackTimer = null;
+    let undoTimer = null;
+    let lastDeletedNoteId = null;
+    let lastAutoSnapshotMs = 0;
+    let isPreviewingReminder = false;
+
+    // 第二階段 PWA 狀態
+    let swRegistered = false;
+    let swUpdateReady = false;
+
+    // IndexedDB 連線快取
+    let idbReadyPromise = null;
+    let idbAvailable = false;
+
+    // 編輯草稿狀態
+    let editingNoteId = null;
+    let editingTitle = "";
+    let editingText = "";
+    let editingTags = [];
+    let editingTagInput = "";
+
+    // 介面偏好與筆記資料
+    let prefs = loadPrefs();
+    let notes = loadNotesFromLocal();
+
+    function isImeComposing(event) {
+      return event.isComposing || event.keyCode === 229;
+    }
+
+    function isTypingElement(el) {
+      if (!el) return false;
+      const tag = el.tagName;
+      return tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || el.isContentEditable;
+    }
+
+    function generateId() {
+      if (window.crypto && typeof window.crypto.randomUUID === "function") {
+        return window.crypto.randomUUID();
+      }
+      return "note_" + Date.now() + "_" + Math.random().toString(36).slice(2, 8);
+    }
+
+    function safeIsoTime(value, fallback) {
+      if (typeof value === "string" && !Number.isNaN(Date.parse(value))) {
+        return value;
+      }
+      return fallback || new Date().toISOString();
+    }
+
+    function formatClock(dateObj) {
+      const hh = String(dateObj.getHours()).padStart(2, "0");
+      const mm = String(dateObj.getMinutes()).padStart(2, "0");
+      const ss = String(dateObj.getSeconds()).padStart(2, "0");
+      return hh + ":" + mm + ":" + ss;
+    }
+
+    function formatTime(isoString) {
+      try {
+        const date = new Date(isoString);
+        return date.toLocaleString("zh-TW", {
+          year: "numeric",
+          month: "2-digit",
+          day: "2-digit",
+          hour: "2-digit",
+          minute: "2-digit"
+        });
+      } catch {
+        return "";
+      }
+    }
+
+    function updateSaveBadge(text, isWarn) {
+      saveStateBadge.textContent = text;
+      saveStateBadge.className = isWarn ? "save-badge warn" : "save-badge";
+    }
+
+    // 更新離線快取／連線狀態標籤（一律使用 textContent 安全寫入）
+    function updatePwaBadge(text, variant) {
+      if (!pwaStatusBadge) return;
+      pwaStatusBadge.textContent = text;
+      if (variant === "warn") {
+        pwaStatusBadge.className = "save-badge warn";
+      } else if (variant === "info") {
+        pwaStatusBadge.className = "save-badge info";
+      } else {
+        pwaStatusBadge.className = "save-badge";
+      }
+    }
+
+    function refreshPwaBadge() {
+      if (window.location.protocol === "file:") {
+        updatePwaBadge("離線功能需在 localhost 或 HTTPS 開啟", "warn");
+        return;
+      }
+      if (!navigator.onLine) {
+        updatePwaBadge(
+          swRegistered ? "離線模式中（仍可開啟使用）" : "目前無網路（離線尚未就緒）",
+          "warn"
+        );
+        return;
+      }
+      if (swUpdateReady) {
+        updatePwaBadge("發現新版本，重新整理即可套用", "info");
+        return;
+      }
+      if (swRegistered) {
+        updatePwaBadge("已啟用離線開啟（PWA）", "ok");
+      }
+    }
+
+    // 註冊 Service Worker（sw.js），讓 App 支援離線開啟
+    async function registerServiceWorker() {
+      if (window.location.protocol === "file:") {
+        refreshPwaBadge();
+        return;
+      }
+      if (!("serviceWorker" in navigator)) {
+        updatePwaBadge("此瀏覽器不支援離線快取", "warn");
+        return;
+      }
+      if (!window.isSecureContext) {
+        updatePwaBadge("離線功能需在 localhost 或 HTTPS 使用", "warn");
+        return;
+      }
+
+      const hadController = Boolean(navigator.serviceWorker.controller);
+
+      // 當新版 sw.js 接管畫面時（且不是首次載入），提醒使用者重新整理以確保畫面一致
+      navigator.serviceWorker.addEventListener("controllerchange", () => {
+        if (hadController) {
+          swUpdateReady = true;
+          refreshPwaBadge();
+        }
+      });
+
+      try {
+        const registration = await navigator.serviceWorker.register("./sw.js", {
+          scope: "./"
+        });
+        swRegistered = true;
+
+        if (registration.waiting && navigator.serviceWorker.controller) {
+          swUpdateReady = true;
+        }
+
+        registration.addEventListener("updatefound", () => {
+          const newWorker = registration.installing;
+          if (!newWorker) return;
+          newWorker.addEventListener("statechange", () => {
+            if (newWorker.state === "installed" && navigator.serviceWorker.controller) {
+              swUpdateReady = true;
+              refreshPwaBadge();
+            }
+          });
+        });
+
+        refreshPwaBadge();
+      } catch (err) {
+        console.error("Service Worker 註冊失敗：", err);
+        updatePwaBadge("離線快取註冊失敗（按 F12 看 Console）", "warn");
+      }
+    }
+
+    function showBanner(el, text, isError, timerRefSetter, oldTimer, duration) {
+      if (oldTimer) clearTimeout(oldTimer);
+      el.textContent = text;
+      el.className = "status-message " + (isError ? "error" : "success");
+      el.hidden = false;
+
+      const t = setTimeout(() => {
+        el.hidden = true;
+      }, duration || 4500);
+      timerRefSetter(t);
+    }
+
+    function showStatus(text, isError) {
+      showBanner(statusMessage, text, isError, (t) => { statusTimer = t; }, statusTimer, 5000);
+    }
+
+    function showGlobalTagStatus(text, isError) {
+      showBanner(globalTagStatus, text, isError, (t) => { globalTagStatusTimer = t; }, globalTagStatusTimer, 5000);
+    }
+
+    function showBackupStatus(text, isError) {
+      showBanner(backupStatus, text, isError, (t) => { backupStatusTimer = t; }, backupStatusTimer, 6000);
+    }
+
+    function showUndoToast(noteId, message) {
+      if (undoTimer) clearTimeout(undoTimer);
+      lastDeletedNoteId = noteId;
+      undoText.textContent = message;
+      undoToast.hidden = false;
+
+      undoTimer = setTimeout(() => {
+        hideUndoToast();
+      }, 8000);
+    }
+
+    function hideUndoToast() {
+      if (undoTimer) clearTimeout(undoTimer);
+      undoTimer = null;
+      lastDeletedNoteId = null;
+      undoToast.hidden = true;
+    }
+
+    // 標籤處理
+    function mergeUniqueTags(existingTags, newTags) {
+      const result = [];
+      const seen = new Set();
+
+      for (const part of [...existingTags, ...newTags]) {
+        if (typeof part !== "string") continue;
+        const cleaned = part.trim().replace(/^#+/, "");
+        if (!cleaned) continue;
+
+        const lower = cleaned.toLowerCase();
+        if (!seen.has(lower)) {
+          seen.add(lower);
+          result.push(cleaned);
+        }
+      }
+      return result;
+    }
+
+    function parseTags(rawInput) {
+      if (typeof rawInput !== "string") return [];
+      const parts = rawInput.split(/[,，、\s]+/);
+      return mergeUniqueTags([], parts);
+    }
+
+    function normalizeNote(item) {
+      if (!item || typeof item.text !== "string") return null;
+      const now = new Date().toISOString();
+      const createdAt = safeIsoTime(item.createdAt, now);
+      const updatedAt = safeIsoTime(item.updatedAt, createdAt);
+      const deletedAt =
+        typeof item.deletedAt === "string" && !Number.isNaN(Date.parse(item.deletedAt))
+          ? item.deletedAt
+          : null;
+
+      return {
+        id: typeof item.id === "string" && item.id.trim() !== "" ? item.id.trim() : generateId(),
+        title: typeof item.title === "string" ? item.title : "",
+        text: item.text,
+        tags: Array.isArray(item.tags) ? mergeUniqueTags([], item.tags) : [],
+        createdAt: createdAt,
+        updatedAt: updatedAt,
+        archived: Boolean(item.archived),
+        deletedAt: deletedAt
+      };
+    }
+
+    // --- IndexedDB（瀏覽器本機大倉庫）輔助函式 ---
+    function openBackupDB() {
+      if (idbReadyPromise) return idbReadyPromise;
+
+      idbReadyPromise = new Promise((resolve) => {
+        if (!("indexedDB" in window)) {
+          resolve(null);
+          return;
+        }
+        try {
+          const request = window.indexedDB.open(IDB_NAME, IDB_VERSION);
+          request.onupgradeneeded = () => {
+            const db = request.result;
+            if (!db.objectStoreNames.contains(IDB_BACKUP_STORE)) {
+              db.createObjectStore(IDB_BACKUP_STORE, { keyPath: "key" });
+            }
+            if (!db.objectStoreNames.contains(IDB_SNAPSHOT_STORE)) {
+              db.createObjectStore(IDB_SNAPSHOT_STORE, { keyPath: "id" });
+            }
+          };
+          request.onsuccess = () => {
+            idbAvailable = true;
+            resolve(request.result);
+          };
+          request.onerror = () => {
+            console.warn("IndexedDB 開啟失敗：", request.error);
+            resolve(null);
+          };
+          request.onblocked = () => {
+            console.warn("IndexedDB 被其他分頁暫時鎖住");
+            resolve(null);
+          };
+        } catch (err) {
+          console.warn("IndexedDB 例外：", err);
+          resolve(null);
+        }
+      });
+
+      return idbReadyPromise;
+    }
+
+    async function readLatestFromIDB() {
+      const db = await openBackupDB();
+      if (!db) return null;
+
+      return new Promise((resolve) => {
+        try {
+          const tx = db.transaction(IDB_BACKUP_STORE, "readonly");
+          const store = tx.objectStore(IDB_BACKUP_STORE);
+          const req = store.get("latest_notes");
+          req.onsuccess = () => resolve(req.result || null);
+          req.onerror = () => resolve(null);
+        } catch {
+          resolve(null);
+        }
+      });
+    }
+
+    async function writeLatestToIDB(data, savedAtIso) {
+      const db = await openBackupDB();
+      if (!db) return false;
+
+      return new Promise((resolve) => {
+        try {
+          const tx = db.transaction(IDB_BACKUP_STORE, "readwrite");
+          const store = tx.objectStore(IDB_BACKUP_STORE);
+          store.put({
+            key: "latest_notes",
+            notes: data,
+            updatedAt: savedAtIso,
+            count: data.length
+          });
+          tx.oncomplete = () => resolve(true);
+          tx.onerror = () => resolve(false);
+        } catch {
+          resolve(false);
+        }
+      });
+    }
+
+    async function createSnapshot(dataSnapshot, reasonLabel) {
+      if (!Array.isArray(dataSnapshot)) return false;
+      const db = await openBackupDB();
+      if (!db) return false;
+
+      const snapshotId = "snap_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6);
+      const record = {
+        id: snapshotId,
+        createdAt: new Date().toISOString(),
+        reason: reasonLabel || "自動快照",
+        count: dataSnapshot.length,
+        notes: dataSnapshot
+      };
+
+      const saved = await new Promise((resolve) => {
+        try {
+          const tx = db.transaction(IDB_SNAPSHOT_STORE, "readwrite");
+          const store = tx.objectStore(IDB_SNAPSHOT_STORE);
+          store.put(record);
+          tx.oncomplete = () => resolve(true);
+          tx.onerror = () => resolve(false);
+        } catch {
+          resolve(false);
+        }
+      });
+
+      if (saved) {
+        lastAutoSnapshotMs = Date.now();
+        await pruneSnapshots();
+        await renderSnapshotList();
+      }
+      return saved;
+    }
+
+    async function listSnapshots() {
+      const db = await openBackupDB();
+      if (!db) return [];
+
+      return new Promise((resolve) => {
+        try {
+          const tx = db.transaction(IDB_SNAPSHOT_STORE, "readonly");
+          const store = tx.objectStore(IDB_SNAPSHOT_STORE);
+          const req = store.getAll();
+          req.onsuccess = () => {
+            const items = Array.isArray(req.result) ? req.result : [];
+            items.sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt));
+            resolve(items);
+          };
+          req.onerror = () => resolve([]);
+        } catch {
+          resolve([]);
+        }
+      });
+    }
+
+    async function pruneSnapshots() {
+      const db = await openBackupDB();
+      if (!db) return;
+      const all = await listSnapshots();
+      if (all.length <= MAX_SNAPSHOTS) return;
+
+      const toDelete = all.slice(MAX_SNAPSHOTS);
+      return new Promise((resolve) => {
+        try {
+          const tx = db.transaction(IDB_SNAPSHOT_STORE, "readwrite");
+          const store = tx.objectStore(IDB_SNAPSHOT_STORE);
+          for (const item of toDelete) {
+            store.delete(item.id);
+          }
+          tx.oncomplete = () => resolve();
+          tx.onerror = () => resolve();
+        } catch {
+          resolve();
+        }
+      });
+    }
+
+    async function renderSnapshotList() {
+      snapshotList.textContent = "";
+      const items = await listSnapshots();
+      if (items.length === 0) {
+        const hint = document.createElement("span");
+        hint.className = "muted";
+        hint.textContent = idbAvailable
+          ? "目前尚未產生歷史快照，開始新增或修改筆記後會自動建立。"
+          : "目前瀏覽器未開放本機大倉庫（IndexedDB），建議定期按上方匯出 JSON 備份檔。";
+        snapshotList.appendChild(hint);
+        return;
+      }
+
+      for (const snap of items) {
+        const row = document.createElement("div");
+        row.className = "snapshot-item";
+
+        const info = document.createElement("div");
+        info.className = "snapshot-info";
+
+        const reasonEl = document.createElement("span");
+        reasonEl.className = "snapshot-reason";
+        reasonEl.textContent = snap.reason || "自動快照";
+        info.appendChild(reasonEl);
+
+        const detailEl = document.createElement("span");
+        detailEl.textContent =
+          formatTime(snap.createdAt) + " ｜ 共 " + (snap.count || 0) + " 筆";
+        info.appendChild(detailEl);
+
+        const restoreSnapBtn = document.createElement("button");
+        restoreSnapBtn.type = "button";
+        restoreSnapBtn.className = "btn-secondary";
+        restoreSnapBtn.textContent = "還原此快照";
+        restoreSnapBtn.addEventListener("click", async () => {
+          const confirmed = window.confirm(
+            "確定要還原到「" +
+              formatTime(snap.createdAt) +
+              "（" +
+              (snap.reason || "自動快照") +
+              "）」嗎？\n\n目前畫面上的資料會先被另存一份快照，不用擔心弄丟。"
+          );
+          if (!confirmed) return;
+
+          const restored = Array.isArray(snap.notes)
+            ? snap.notes.map(normalizeNote).filter(Boolean)
+            : [];
+
+          await createSnapshot(notes, "還原快照前自動保存");
+          const ok = saveNotes(restored, { skipAutoSnapshot: true });
+          if (ok) {
+            notes = restored;
+            clearEditDraft();
+            resetEditingState();
+            hideUndoToast();
+            showBackupStatus(
+              "已成功還原快照！目前共有 " + notes.length + " 筆筆記。",
+              false
+            );
+            render();
+          }
+        });
+
+        row.appendChild(info);
+        row.appendChild(restoreSnapBtn);
+        snapshotList.appendChild(row);
+      }
+    }
+
+    // --- localStorage 讀取與雙層寫入 ---
+    function readLocalMeta() {
+      try {
+        const raw = localStorage.getItem(STORAGE_META_KEY);
+        if (!raw) return null;
+        const parsed = JSON.parse(raw);
+        return parsed && typeof parsed.updatedAt === "string" ? parsed : null;
+      } catch {
+        return null;
+      }
+    }
+
+    function loadNotesFromLocal() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return [];
+        const parsed = JSON.parse(raw);
+        if (!Array.isArray(parsed)) return [];
+        return parsed.map(normalizeNote).filter(Boolean);
+      } catch (err) {
+        console.error("讀取 localStorage 筆記失敗：", err);
+        return [];
+      }
+    }
+
+    // 儲存筆記：雙層寫入 + 更新「備份後累積異動次數」
+    function saveNotes(data, options) {
+      const opts = options || {};
+      const savedAtIso = new Date().toISOString();
+      let localOk = false;
+
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+        localStorage.setItem(
+          STORAGE_META_KEY,
+          JSON.stringify({ updatedAt: savedAtIso, count: data.length })
+        );
+        localOk = true;
+      } catch (err) {
+        console.error("寫入 localStorage 失敗：", err);
+      }
+
+      // 只要有一層寫入成功，而且這不是純系統復原，就累積 1 次異動提醒計數
+      if ((localOk || idbAvailable) && !opts.skipChangeCount) {
+        const currentCount =
+          typeof prefs.changesSinceExport === "number" ? prefs.changesSinceExport : 0;
+        prefs.changesSinceExport = currentCount + 1;
+        savePrefs();
+      }
+
+      // 同時背景鏡像寫入 IndexedDB
+      writeLatestToIDB(data, savedAtIso).then((idbOk) => {
+        const clock = formatClock(new Date());
+        if (localOk && idbOk) {
+          updateSaveBadge("雙層自動保存成功（" + clock + "）", false);
+        } else if (localOk) {
+          updateSaveBadge("已保存至本機小抽屜（" + clock + "）", false);
+        } else if (idbOk) {
+          updateSaveBadge("小抽屜已滿，已改存本機大倉庫（建議匯出備份）", true);
+        } else {
+          updateSaveBadge("本機寫入失敗，請立刻匯出備份檔", true);
+        }
+      });
+
+      const nowMs = Date.now();
+      if (!opts.skipAutoSnapshot && nowMs - lastAutoSnapshotMs > AUTO_SNAPSHOT_INTERVAL_MS) {
+        createSnapshot(data, opts.snapshotReason || "定時自動快照");
+      }
+
+      if (!localOk) {
+        showStatus("瀏覽器小抽屜空間可能已滿，已嘗試改存大倉庫；建議先點上方匯出 JSON 備份檔。", true);
+      }
+
+      return localOk || idbAvailable;
+    }
+
+    // --- 介面偏好與備份提醒設定 ---
+    function loadPrefs() {
+      const defaults = {
+        fontSize: "medium",
+        matchMode: "any",
+        tagSort: "count",
+        lastExportAt: null,
+        reminderDays: 7,
+        reminderChanges: 5,
+        changesSinceExport: null, // null 代表舊版首次升級，啟動時自動依現有筆數初始化
+        reminderSnoozeUntil: null
+      };
+      try {
+        const raw = localStorage.getItem(PREFS_KEY);
+        if (!raw) return defaults;
+        const parsed = JSON.parse(raw);
+        if (!parsed || typeof parsed !== "object") return defaults;
+
+        const validDays = VALID_REMINDER_DAYS.includes(parsed.reminderDays)
+          ? parsed.reminderDays
+          : 7;
+        const validChanges = VALID_REMINDER_CHANGES.includes(parsed.reminderChanges)
+          ? parsed.reminderChanges
+          : 5;
+        const validExportAt =
+          typeof parsed.lastExportAt === "string" && !Number.isNaN(Date.parse(parsed.lastExportAt))
+            ? parsed.lastExportAt
+            : null;
+        const validSnooze =
+          typeof parsed.reminderSnoozeUntil === "string" &&
+          !Number.isNaN(Date.parse(parsed.reminderSnoozeUntil))
+            ? parsed.reminderSnoozeUntil
+            : null;
+        const validChangesCount =
+          typeof parsed.changesSinceExport === "number" &&
+          Number.isFinite(parsed.changesSinceExport) &&
+          parsed.changesSinceExport >= 0
+            ? Math.floor(parsed.changesSinceExport)
+            : null;
+
+        return {
+          fontSize: ["small", "medium", "large"].includes(parsed.fontSize) ? parsed.fontSize : "medium",
+          matchMode: ["any", "all"].includes(parsed.matchMode) ? parsed.matchMode : "any",
+          tagSort: ["count", "alpha"].includes(parsed.tagSort) ? parsed.tagSort : "count",
+          lastExportAt: validExportAt,
+          reminderDays: validDays,
+          reminderChanges: validChanges,
+          changesSinceExport: validChangesCount,
+          reminderSnoozeUntil: validSnooze
+        };
+      } catch {
+        return defaults;
+      }
+    }
+
+    function savePrefs() {
+      try {
+        localStorage.setItem(PREFS_KEY, JSON.stringify(prefs));
+      } catch (err) {
+        console.error("儲存介面偏好失敗：", err);
+      }
+    }
+
+    function renderLastExportInfo() {
+      if (prefs.lastExportAt) {
+        lastExportInfo.textContent = "上次手動匯出備份：" + formatTime(prefs.lastExportAt);
+      } else {
+        lastExportInfo.textContent = "尚未手動匯出過備份檔，建議有重要資料時下載一份保存。";
+      }
+    }
+
+    // 計算並更新「備份提醒」狀態與頂端橫幅
+    function getBackupReminderReasons() {
+      const reasons = [];
+      const totalCount = notes.length;
+      if (totalCount === 0) {
+        return { reasons, daysElapsed: 0, changesCount: prefs.changesSinceExport || 0 };
+      }
+
+      const nowMs = Date.now();
+      let daysElapsed = 0;
+
+      if (prefs.lastExportAt && !Number.isNaN(Date.parse(prefs.lastExportAt))) {
+        daysElapsed = Math.max(0, (nowMs - Date.parse(prefs.lastExportAt)) / DAY_MS);
+      } else {
+        // 還沒匯出過：以最早那筆筆記的建立時間當作起算點
+        let oldestMs = nowMs;
+        for (const note of notes) {
+          const t = Date.parse(note.createdAt);
+          if (!Number.isNaN(t) && t < oldestMs) oldestMs = t;
+        }
+        daysElapsed = Math.max(0, (nowMs - oldestMs) / DAY_MS);
+      }
+
+      const changesCount =
+        typeof prefs.changesSinceExport === "number" ? prefs.changesSinceExport : 0;
+
+      if (prefs.reminderDays > 0 && daysElapsed >= prefs.reminderDays) {
+        if (prefs.lastExportAt) {
+          reasons.push("距離上次匯出備份已超過 " + Math.floor(daysElapsed) + " 天");
+        } else {
+          reasons.push("最早的筆記已保存超過 " + Math.floor(daysElapsed) + " 天，尚未匯出過備份檔");
+        }
+      }
+
+      if (prefs.reminderChanges > 0 && changesCount >= prefs.reminderChanges) {
+        if (prefs.lastExportAt) {
+          reasons.push("上次備份後已累積 " + changesCount + " 次新增／修改");
+        } else {
+          reasons.push("已累積 " + changesCount + " 次新增／修改，尚未匯出過備份檔");
+        }
+      }
+
+      return { reasons, daysElapsed, changesCount };
+    }
+
+    function renderBackupReminder() {
+      reminderDaysSelect.value = String(prefs.reminderDays);
+      reminderChangesSelect.value = String(prefs.reminderChanges);
+
+      const { reasons, daysElapsed, changesCount } = getBackupReminderReasons();
+      const nowMs = Date.now();
+      const snoozeMs = prefs.reminderSnoozeUntil ? Date.parse(prefs.reminderSnoozeUntil) : 0;
+      const isSnoozed = !Number.isNaN(snoozeMs) && snoozeMs > nowMs;
+
+      clearSnoozeBtn.hidden = !isSnoozed;
+
+      const parts = [];
+      parts.push(
+        prefs.lastExportAt
+          ? "距上次備份：" + Math.floor(daysElapsed) + " 天"
+          : "尚未手動匯出（最早筆記已建 " + Math.floor(daysElapsed) + " 天）"
+      );
+      parts.push("未備份異動：" + changesCount + " 次");
+      if (prefs.reminderDays === 0 && prefs.reminderChanges === 0) {
+        parts.push("目前提醒已全部關閉");
+      } else if (isSnoozed) {
+        parts.push("已暫停提醒至 " + formatTime(prefs.reminderSnoozeUntil));
+      }
+      reminderStatusSummary.textContent = "目前狀態 — " + parts.join(" ｜ ");
+
+      if (isPreviewingReminder && reasons.length === 0) {
+        backupReminderBanner.classList.add("preview");
+        reminderTitle.textContent = "【預覽】建議下載一份筆記備份檔";
+        reminderDesc.textContent =
+          "這是提醒預覽畫面。當超過設定天數（目前 " +
+          (prefs.reminderDays === 0 ? "關閉" : prefs.reminderDays + " 天") +
+          "）或未備份異動達設定次數（目前 " +
+          (prefs.reminderChanges === 0 ? "關閉" : prefs.reminderChanges + " 次") +
+          "）時，這裡會自動提示你下載 .json 備份檔。";
+        reminderSnoozeBtn.textContent = "關閉預覽";
+        backupReminderBanner.hidden = false;
+        return;
+      }
+
+      if (reasons.length > 0 && !isSnoozed) {
+        backupReminderBanner.classList.remove("preview");
+        reminderTitle.textContent = "建議下載一份筆記備份檔";
+        reminderDesc.textContent =
+          reasons.join("；") +
+          "。目前資料仍只存在這台瀏覽器裡，花一秒下載 .json 留底最安心！";
+        reminderSnoozeBtn.textContent = "稍後提醒（24 小時）";
+        backupReminderBanner.hidden = false;
+      } else {
+        backupReminderBanner.classList.remove("preview");
+        backupReminderBanner.hidden = true;
+      }
+    }
+
+    // 匯出 JSON 備份檔（頂端提醒橫幅與面板按鈕共用）
+    function exportBackupFile() {
+      try {
+        const now = new Date();
+        const yyyy = now.getFullYear();
+        const mm = String(now.getMonth() + 1).padStart(2, "0");
+        const dd = String(now.getDate()).padStart(2, "0");
+        const filename = "multi-tag-notes-backup-" + yyyy + "-" + mm + "-" + dd + ".json";
+
+        const backupPayload = {
+          app: "multi-tag-notes",
+          version: 1,
+          exportedAt: now.toISOString(),
+          notes: notes
+        };
+
+        const blob = new Blob([JSON.stringify(backupPayload, null, 2)], {
+          type: "application/json;charset=utf-8"
+        });
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement("a");
+        link.href = url;
+        link.download = filename;
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+
+        prefs.lastExportAt = now.toISOString();
+        prefs.changesSinceExport = 0;
+        prefs.reminderSnoozeUntil = null;
+        isPreviewingReminder = false;
+        savePrefs();
+        renderLastExportInfo();
+        renderBackupReminder();
+
+        const msg = "已匯出備份檔：" + filename + "（共 " + notes.length + " 筆資料，備份提醒已歸零）";
+        showBackupStatus(msg, false);
+        showStatus(msg, false);
+      } catch (err) {
+        console.error("匯出備份失敗：", err);
+        const errMsg = "匯出失敗，請確認瀏覽器是否允許下載檔案。";
+        showBackupStatus(errMsg, true);
+        showStatus(errMsg, true);
+      }
+    }
+
+    // 切換整站字體大小
+    function applyFontSize(size, showFeedback) {
+      const validSize = ["small", "medium", "large"].includes(size) ? size : "medium";
+      prefs.fontSize = validSize;
+      document.documentElement.setAttribute("data-font-size", validSize);
+      document.body.setAttribute("data-font-size", validSize);
+
+      const map = [
+        { btn: fontSmallBtn, value: "small", label: "小字體" },
+        { btn: fontMediumBtn, value: "medium", label: "中字體" },
+        { btn: fontLargeBtn, value: "large", label: "大字體" }
+      ];
+      for (const item of map) {
+        const isActive = item.value === validSize;
+        item.btn.classList.toggle("active", isActive);
+        item.btn.setAttribute("aria-pressed", isActive ? "true" : "false");
+        if (isActive && showFeedback) {
+          if (fontFeedbackTimer) clearTimeout(fontFeedbackTimer);
+          fontFeedback.textContent = "已切換：" + item.label;
+          fontFeedbackTimer = setTimeout(() => {
+            fontFeedback.textContent = "";
+          }, 2500);
+        }
+      }
+      savePrefs();
+    }
+
+    // --- 自動暫存草稿（新增區） ---
+    function saveDraft() {
+      const title = titleInput.value;
+      const text = noteInput.value;
+      const tags = tagInput.value;
+      const hasContent = title.trim() !== "" || text.trim() !== "" || tags.trim() !== "";
+
+      try {
+        if (!hasContent) {
+          localStorage.removeItem(DRAFT_KEY);
+          draftStatus.hidden = true;
+          clearDraftBtn.hidden = true;
+        } else {
+          localStorage.setItem(
+            DRAFT_KEY,
+            JSON.stringify({ title, text, tags, updatedAt: new Date().toISOString() })
+          );
+          draftStatus.textContent = "草稿已自動暫存（" + formatClock(new Date()) + "）";
+          draftStatus.hidden = false;
+          clearDraftBtn.hidden = false;
+        }
+      } catch (err) {
+        console.error("暫存新增草稿失敗：", err);
+      }
+    }
+
+    function loadDraft() {
+      try {
+        const raw = localStorage.getItem(DRAFT_KEY);
+        if (!raw) return;
+        const parsed = JSON.parse(raw);
+        if (!parsed || typeof parsed !== "object") return;
+
+        titleInput.value = typeof parsed.title === "string" ? parsed.title : "";
+        noteInput.value = typeof parsed.text === "string" ? parsed.text : "";
+        tagInput.value = typeof parsed.tags === "string" ? parsed.tags : "";
+
+        const hasContent =
+          titleInput.value.trim() !== "" ||
+          noteInput.value.trim() !== "" ||
+          tagInput.value.trim() !== "";
+        if (hasContent) {
+          draftStatus.textContent = "已自動恢復上次未送出的草稿";
+          draftStatus.hidden = false;
+          clearDraftBtn.hidden = false;
+        }
+      } catch (err) {
+        console.error("讀取新增草稿失敗：", err);
+      }
+    }
+
+    function clearDraft() {
+      titleInput.value = "";
+      noteInput.value = "";
+      tagInput.value = "";
+      try {
+        localStorage.removeItem(DRAFT_KEY);
+      } catch (err) {
+        console.error("清除新增草稿失敗：", err);
+      }
+      draftStatus.hidden = true;
+      clearDraftBtn.hidden = true;
+      renderQuickTags();
+    }
+
+    // --- 自動暫存草稿（編輯卡片） ---
+    function saveEditDraft() {
+      if (!editingNoteId) return;
+      try {
+        const payload = {
+          noteId: editingNoteId,
+          title: editingTitle,
+          text: editingText,
+          tags: editingTags,
+          tagInput: editingTagInput,
+          updatedAt: new Date().toISOString()
+        };
+        localStorage.setItem(EDIT_DRAFT_KEY, JSON.stringify(payload));
+        const noticeEl = document.getElementById("editDraftNotice");
+        if (noticeEl) {
+          noticeEl.textContent = "已自動暫存草稿（" + formatClock(new Date()) + "）";
+        }
+      } catch (err) {
+        console.error("暫存編輯草稿失敗：", err);
+      }
+    }
+
+    function clearEditDraft() {
+      try {
+        localStorage.removeItem(EDIT_DRAFT_KEY);
+      } catch (err) {
+        console.error("清除編輯草稿失敗：", err);
+      }
+    }
+
+    function restoreEditDraftIfAny() {
+      try {
+        const raw = localStorage.getItem(EDIT_DRAFT_KEY);
+        if (!raw) return;
+        const parsed = JSON.parse(raw);
+        if (!parsed || typeof parsed.noteId !== "string") {
+          clearEditDraft();
+          return;
+        }
+        const target = notes.find((item) => item.id === parsed.noteId && item.deletedAt === null);
+        if (!target) {
+          clearEditDraft();
+          return;
+        }
+
+        activeTab = target.archived ? "archive" : "active";
+        editingNoteId = target.id;
+        editingTitle = typeof parsed.title === "string" ? parsed.title : target.title;
+        editingText = typeof parsed.text === "string" ? parsed.text : target.text;
+        editingTags = Array.isArray(parsed.tags) ? mergeUniqueTags([], parsed.tags) : [...target.tags];
+        editingTagInput = typeof parsed.tagInput === "string" ? parsed.tagInput : "";
+
+        showStatus("已自動恢復你上次編輯到一半、尚未按儲存的筆記草稿。", false);
+      } catch (err) {
+        console.error("讀取編輯草稿失敗：", err);
+      }
+    }
+
+    function flushAllDrafts() {
+      saveDraft();
+      if (editingNoteId) {
+        saveEditDraft();
+      }
+    }
+
+    function isLongNote(text) {
+      if (text.length > COLLAPSE_CHAR_LIMIT) return true;
+      return text.split(/\r?\n/).length > COLLAPSE_LINE_LIMIT;
+    }
+
+    async function copyTextSafely(text) {
+      try {
+        if (navigator.clipboard && typeof navigator.clipboard.writeText === "function" && window.isSecureContext) {
+          await navigator.clipboard.writeText(text);
+          return true;
+        }
+      } catch (err) {
+        console.warn("Clipboard API 複製失敗，嘗試備援方式：", err);
+      }
+
+      try {
+        const temp = document.createElement("textarea");
+        temp.value = text;
+        temp.setAttribute("readonly", "");
+        temp.style.position = "fixed";
+        temp.style.top = "-9999px";
+        document.body.appendChild(temp);
+        temp.select();
+        const ok = document.execCommand("copy");
+        document.body.removeChild(temp);
+        return ok;
+      } catch (err) {
+        console.error("備援複製失敗：", err);
+        return false;
+      }
+    }
+
+    function getTagStats(targetNotes, sortMode) {
+      const map = new Map();
+      for (const note of targetNotes) {
+        for (const tag of note.tags) {
+          const key = tag.toLowerCase();
+          if (map.has(key)) {
+            map.get(key).count += 1;
+          } else {
+            map.set(key, { label: tag, count: 1 });
+          }
+        }
+      }
+      const list = Array.from(map.values());
+      if (sortMode === "alpha") {
+        list.sort((a, b) => a.label.localeCompare(b.label, "zh-Hant"));
+      } else {
+        list.sort((a, b) => {
+          if (b.count !== a.count) return b.count - a.count;
+          return a.label.localeCompare(b.label, "zh-Hant");
+        });
+      }
+      return list;
+    }
+
+    function getNotesByTab(tabName) {
+      if (tabName === "trash") {
+        return notes
+          .filter((n) => n.deletedAt !== null)
+          .sort((a, b) => Date.parse(b.deletedAt) - Date.parse(a.deletedAt));
+      }
+      if (tabName === "archive") {
+        return notes
+          .filter((n) => n.deletedAt === null && n.archived)
+          .sort((a, b) => Date.parse(b.updatedAt) - Date.parse(a.updatedAt));
+      }
+      return notes
+        .filter((n) => n.deletedAt === null && !n.archived)
+        .sort((a, b) => Date.parse(b.updatedAt) - Date.parse(a.updatedAt));
+    }
+
+    function filterNotes(targetNotes) {
+      if (untaggedOnly) {
+        return targetNotes.filter((note) => note.tags.length === 0);
+      }
+
+      const includeTags = parseTags(searchInput.value);
+      const excludeTags = parseTags(excludeInput.value);
+
+      return targetNotes.filter((note) => {
+        const noteTagLowers = note.tags.map((t) => t.toLowerCase());
+
+        if (excludeTags.length > 0) {
+          const hitExclude = excludeTags.some((ex) => {
+            const exLower = ex.toLowerCase();
+            return noteTagLowers.some((t) => t.includes(exLower));
+          });
+          if (hitExclude) return false;
+        }
+
+        if (includeTags.length === 0) return true;
+        if (prefs.matchMode === "all") {
+          return includeTags.every((q) => {
+            const qLower = q.toLowerCase();
+            return noteTagLowers.some((t) => t.includes(qLower));
+          });
+        }
+        return includeTags.some((q) => {
+          const qLower = q.toLowerCase();
+          return noteTagLowers.some((t) => t.includes(qLower));
+        });
+      });
+    }
+
+    function toggleFilterTag(tagLabel, targetMode) {
+      if (untaggedOnly) untaggedOnly = false;
+      const targetLower = tagLabel.toLowerCase();
+
+      if (targetMode === "exclude") {
+        const currentEx = parseTags(excludeInput.value);
+        const exists = currentEx.some((t) => t.toLowerCase() === targetLower);
+        excludeInput.value = (exists
+          ? currentEx.filter((t) => t.toLowerCase() !== targetLower)
+          : [...currentEx, tagLabel]
+        ).join(" ");
+
+        if (!exists) {
+          searchInput.value = parseTags(searchInput.value)
+            .filter((t) => t.toLowerCase() !== targetLower)
+            .join(" ");
+        }
+      } else {
+        const currentInc = parseTags(searchInput.value);
+        const exists = currentInc.some((t) => t.toLowerCase() === targetLower);
+        searchInput.value = (exists
+          ? currentInc.filter((t) => t.toLowerCase() !== targetLower)
+          : [...currentInc, tagLabel]
+        ).join(" ");
+
+        if (!exists) {
+          excludeInput.value = parseTags(excludeInput.value)
+            .filter((t) => t.toLowerCase() !== targetLower)
+            .join(" ");
+        }
+      }
+      render();
+    }
+
+    function hasUnsavedChanges() {
+      if (!editingNoteId) return false;
+      const original = notes.find((item) => item.id === editingNoteId);
+      if (!original) return false;
+
+      if (editingTitle !== original.title) return true;
+      if (editingText !== original.text) return true;
+      if (editingTagInput.trim() !== "") return true;
+      if (editingTags.length !== original.tags.length) return true;
+      return editingTags.some((tag, idx) => tag !== original.tags[idx]);
+    }
+
+    function resetEditingState() {
+      editingNoteId = null;
+      editingTitle = "";
+      editingText = "";
+      editingTags = [];
+      editingTagInput = "";
+    }
+
+    function startEditing(note) {
+      if (editingNoteId && editingNoteId !== note.id && hasUnsavedChanges()) {
+        const confirmed = window.confirm("目前有尚未儲存的修改，確定要放棄並改編輯這筆筆記嗎？");
+        if (!confirmed) return;
+      }
+      editingNoteId = note.id;
+      editingTitle = note.title;
+      editingText = note.text;
+      editingTags = [...note.tags];
+      editingTagInput = "";
+      saveEditDraft();
+      render();
+
+      const textEl = document.getElementById("editTextInput");
+      if (textEl) textEl.focus();
+    }
+
+    function cancelEditing() {
+      if (hasUnsavedChanges()) {
+        const confirmed = window.confirm("確定要放棄這次尚未儲存的修改嗎？");
+        if (!confirmed) return;
+      }
+      clearEditDraft();
+      resetEditingState();
+      render();
+    }
+
+    function switchTab(nextTab) {
+      if (nextTab === activeTab) return;
+      if (hasUnsavedChanges()) {
+        const confirmed = window.confirm("目前有尚未儲存的修改，確定要切換分頁並放棄修改嗎？");
+        if (!confirmed) return;
+      }
+      clearEditDraft();
+      resetEditingState();
+      activeTab = nextTab;
+      render();
+    }
+
+    function renderStats() {
+      const activeNotes = notes.filter((n) => n.deletedAt === null && !n.archived);
+      const archivedNotes = notes.filter((n) => n.deletedAt === null && n.archived);
+      const trashNotes = notes.filter((n) => n.deletedAt !== null);
+      const liveNotes = [...activeNotes, ...archivedNotes];
+      const allTags = getTagStats(liveNotes, "count");
+      const untaggedCount = activeNotes.filter((n) => n.tags.length === 0).length;
+
+      statActive.textContent = String(activeNotes.length);
+      statTags.textContent = String(allTags.length);
+      statUntagged.textContent = String(untaggedCount);
+      statArchived.textContent = String(archivedNotes.length);
+      statTrash.textContent = String(trashNotes.length);
+
+      tabActiveCount.textContent = String(activeNotes.length);
+      tabArchiveCount.textContent = String(archivedNotes.length);
+      tabTrashCount.textContent = String(trashNotes.length);
+    }
+
+    function renderQuickTags() {
+      quickTagPool.textContent = "";
+      const liveNotes = notes.filter((n) => n.deletedAt === null);
+      const topTags = getTagStats(liveNotes, "count").slice(0, 20);
+      const currentInputLowers = parseTags(tagInput.value).map((t) => t.toLowerCase());
+
+      if (topTags.length === 0) {
+        const hint = document.createElement("span");
+        hint.className = "muted";
+        hint.textContent = "新增筆記並加上標籤後，常用標籤會自動出現在這裡供點選。";
+        quickTagPool.appendChild(hint);
+        return;
+      }
+
+      for (const stat of topTags) {
+        const isSelected = currentInputLowers.includes(stat.label.toLowerCase());
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = isSelected ? "quick-tag-chip active" : "quick-tag-chip";
+        btn.setAttribute("aria-pressed", isSelected ? "true" : "false");
+        btn.textContent = (isSelected ? "✓ " : "+ ") + "#" + stat.label;
+        btn.addEventListener("click", () => {
+          const currentTags = parseTags(tagInput.value);
+          const lower = stat.label.toLowerCase();
+          const exists = currentTags.some((t) => t.toLowerCase() === lower);
+          tagInput.value = (exists
+            ? currentTags.filter((t) => t.toLowerCase() !== lower)
+            : [...currentTags, stat.label]
+          ).join(", ");
+          saveDraft();
+          renderQuickTags();
+        });
+        quickTagPool.appendChild(btn);
+      }
+    }
+
+    function renderGlobalTagSelect() {
+      const prevValue = globalTagSelect.value;
+      globalTagSelect.textContent = "";
+      const liveNotes = notes.filter((n) => n.deletedAt === null);
+      const allTags = getTagStats(liveNotes, "alpha");
+
+      if (allTags.length === 0) {
+        const opt = document.createElement("option");
+        opt.value = "";
+        opt.textContent = "（目前沒有可管理的標籤）";
+        globalTagSelect.appendChild(opt);
+        globalTagSelect.disabled = true;
+        renameTagBtn.disabled = true;
+        deleteTagBtn.disabled = true;
+        return;
+      }
+
+      globalTagSelect.disabled = false;
+      renameTagBtn.disabled = false;
+      deleteTagBtn.disabled = false;
+
+      for (const stat of allTags) {
+        const opt = document.createElement("option");
+        opt.value = stat.label;
+        opt.textContent = "#" + stat.label + "（" + stat.count + " 筆）";
+        globalTagSelect.appendChild(opt);
+      }
+
+      const stillExists = allTags.some((stat) => stat.label === prevValue);
+      if (stillExists) {
+        globalTagSelect.value = prevValue;
+      }
+    }
+
+    function buildEditCard(note) {
+      const card = document.createElement("article");
+      card.className = "note-card editing";
+
+      const headerRow = document.createElement("div");
+      headerRow.className = "edit-header-row";
+
+      const heading = document.createElement("p");
+      heading.className = "edit-heading";
+      heading.textContent = "編輯這筆筆記";
+      headerRow.appendChild(heading);
+
+      const draftNotice = document.createElement("span");
+      draftNotice.id = "editDraftNotice";
+      draftNotice.className = "edit-draft-notice";
+      draftNotice.textContent = "編輯中會自動暫存草稿";
+      headerRow.appendChild(draftNotice);
+
+      card.appendChild(headerRow);
+
+      const errorEl = document.createElement("div");
+      errorEl.className = "edit-error";
+      errorEl.setAttribute("role", "alert");
+      errorEl.hidden = true;
+
+      function showEditError(msg) {
+        errorEl.textContent = msg;
+        errorEl.hidden = false;
+      }
+      function clearEditError() {
+        errorEl.textContent = "";
+        errorEl.hidden = true;
+      }
+
+      function commitEdit() {
+        const nextText = editingText.trim();
+        if (!nextText) {
+          showEditError("文字內容不能是空的，請先輸入內容。");
+          textArea.focus();
+          return;
+        }
+        const pendingTags = parseTags(editingTagInput);
+        const nextTags = mergeUniqueTags(editingTags, pendingTags);
+        const updatedNote = {
+          id: note.id,
+          title: editingTitle.trim(),
+          text: nextText,
+          tags: nextTags,
+          createdAt: note.createdAt,
+          updatedAt: new Date().toISOString(),
+          archived: note.archived,
+          deletedAt: note.deletedAt
+        };
+
+        const nextNotes = notes.map((item) => (item.id === note.id ? updatedNote : item));
+        if (saveNotes(nextNotes, { snapshotReason: "編輯筆記後自動快照" })) {
+          notes = nextNotes;
+          clearEditDraft();
+          resetEditingState();
+          const stillVisible = filterNotes([updatedNote]).length > 0;
+          showStatus(
+            stillVisible
+              ? "已更新筆記內容與標籤！"
+              : "已更新筆記！因目前篩選條件限制，此筆暫時隱藏。",
+            false
+          );
+          render();
+        } else {
+          showEditError("儲存失敗，你的修改仍保留在畫面上，請匯出備份檔保存。");
+        }
+      }
+
+      const titleLabel = document.createElement("label");
+      titleLabel.setAttribute("for", "editTitleInput");
+      titleLabel.textContent = "標題（選填）";
+      card.appendChild(titleLabel);
+
+      const editTitleInputEl = document.createElement("input");
+      editTitleInputEl.id = "editTitleInput";
+      editTitleInputEl.type = "text";
+      editTitleInputEl.value = editingTitle;
+      editTitleInputEl.placeholder = "可留空";
+      editTitleInputEl.addEventListener("input", () => {
+        editingTitle = editTitleInputEl.value;
+        saveEditDraft();
+        clearEditError();
+      });
+      editTitleInputEl.addEventListener("keydown", (event) => {
+        if (isImeComposing(event)) return;
+        if ((event.ctrlKey || event.metaKey) && event.key === "Enter") {
+          event.preventDefault();
+          commitEdit();
+        }
+      });
+      card.appendChild(editTitleInputEl);
+
+      const textLabel = document.createElement("label");
+      textLabel.setAttribute("for", "editTextInput");
+      textLabel.textContent = "文字內容";
+      card.appendChild(textLabel);
+
+      const textArea = document.createElement("textarea");
+      textArea.id = "editTextInput";
+      textArea.value = editingText;
+      textArea.placeholder = "輸入想儲存的文字內容";
+      textArea.addEventListener("input", () => {
+        editingText = textArea.value;
+        saveEditDraft();
+        clearEditError();
+      });
+      textArea.addEventListener("keydown", (event) => {
+        if (isImeComposing(event)) return;
+        if ((event.ctrlKey || event.metaKey) && event.key === "Enter") {
+          event.preventDefault();
+          commitEdit();
+        }
+      });
+      card.appendChild(textArea);
+
+      const tagsLabel = document.createElement("label");
+      tagsLabel.textContent = "目前標籤（點一下即可移除）";
+      card.appendChild(tagsLabel);
+
+      const tagsWrap = document.createElement("div");
+      tagsWrap.className = "edit-tags-list";
+
+      function renderEditTagChips() {
+        tagsWrap.textContent = "";
+        if (editingTags.length === 0) {
+          const hint = document.createElement("span");
+          hint.className = "muted";
+          hint.textContent = "目前沒有標籤，可以在下方新增。";
+          tagsWrap.appendChild(hint);
+          return;
+        }
+        for (const tag of editingTags) {
+          const removeBtn = document.createElement("button");
+          removeBtn.type = "button";
+          removeBtn.className = "edit-tag-remove";
+          removeBtn.setAttribute("aria-label", "移除標籤 #" + tag);
+          removeBtn.textContent = "#" + tag + " ×";
+          removeBtn.addEventListener("click", () => {
+            editingTags = editingTags.filter((item) => item.toLowerCase() !== tag.toLowerCase());
+            saveEditDraft();
+            clearEditError();
+            renderEditTagChips();
+          });
+          tagsWrap.appendChild(removeBtn);
+        }
+      }
+      renderEditTagChips();
+      card.appendChild(tagsWrap);
+
+      const addTagLabel = document.createElement("label");
+      addTagLabel.setAttribute("for", "editTagInput");
+      addTagLabel.textContent = "新增標籤";
+      card.appendChild(addTagLabel);
+
+      const addTagRow = document.createElement("div");
+      addTagRow.className = "edit-tag-row";
+
+      const addTagInputEl = document.createElement("input");
+      addTagInputEl.id = "editTagInput";
+      addTagInputEl.type = "text";
+      addTagInputEl.value = editingTagInput;
+      addTagInputEl.placeholder = "輸入新標籤（逗號或空白分隔）";
+      addTagInputEl.addEventListener("input", () => {
+        editingTagInput = addTagInputEl.value;
+        saveEditDraft();
+        clearEditError();
+      });
+
+      function addDraftTags() {
+        const parsed = parseTags(addTagInputEl.value);
+        if (parsed.length === 0) {
+          showEditError("請先輸入想加入的標籤名稱。");
+          addTagInputEl.focus();
+          return;
+        }
+        const merged = mergeUniqueTags(editingTags, parsed);
+        const addedCount = merged.length - editingTags.length;
+        editingTags = merged;
+        editingTagInput = "";
+        addTagInputEl.value = "";
+        saveEditDraft();
+        renderEditTagChips();
+
+        if (addedCount === 0) {
+          showEditError("你輸入的標籤已經存在囉。");
+        } else {
+          clearEditError();
+        }
+        addTagInputEl.focus();
+      }
+
+      addTagInputEl.addEventListener("keydown", (event) => {
+        if (isImeComposing(event)) return;
+        if ((event.ctrlKey || event.metaKey) && event.key === "Enter") {
+          event.preventDefault();
+          commitEdit();
+          return;
+        }
+        if (event.key === "Enter") {
+          event.preventDefault();
+          addDraftTags();
+        }
+      });
+
+      const addTagBtn = document.createElement("button");
+      addTagBtn.type = "button";
+      addTagBtn.className = "btn-secondary";
+      addTagBtn.textContent = "加入";
+      addTagBtn.addEventListener("click", addDraftTags);
+
+      addTagRow.appendChild(addTagInputEl);
+      addTagRow.appendChild(addTagBtn);
+      card.appendChild(addTagRow);
+
+      const helper = document.createElement("p");
+      helper.className = "helper-text";
+      helper.textContent = "若輸入新標籤後直接按「儲存修改」（或 Ctrl + Enter），也會自動一併加入。";
+      card.appendChild(helper);
+
+      card.appendChild(errorEl);
+
+      const actions = document.createElement("div");
+      actions.className = "edit-actions";
+
+      const saveBtn = document.createElement("button");
+      saveBtn.type = "button";
+      saveBtn.className = "btn-primary";
+      saveBtn.textContent = "儲存修改";
+      saveBtn.addEventListener("click", commitEdit);
+
+      const cancelBtn = document.createElement("button");
+      cancelBtn.type = "button";
+      cancelBtn.className = "btn-secondary";
+      cancelBtn.textContent = "取消";
+      cancelBtn.addEventListener("click", cancelEditing);
+
+      actions.appendChild(saveBtn);
+      actions.appendChild(cancelBtn);
+      card.appendChild(actions);
+
+      return card;
+    }
+
+    function render() {
+      renderStats();
+      renderQuickTags();
+      renderGlobalTagSelect();
+      renderLastExportInfo();
+      renderBackupReminder();
+
+      const tabPairs = [
+        { btn: tabActive, name: "active" },
+        { btn: tabArchive, name: "archive" },
+        { btn: tabTrash, name: "trash" }
+      ];
+      for (const pair of tabPairs) {
+        const isCurrent = pair.name === activeTab;
+        pair.btn.classList.toggle("active", isCurrent);
+        pair.btn.setAttribute("aria-selected", isCurrent ? "true" : "false");
+      }
+
+      const tabNotes = getNotesByTab(activeTab);
+      const isTrashView = activeTab === "trash";
+
+      filterCard.hidden = isTrashView;
+      trashToolbar.hidden = !isTrashView || tabNotes.length === 0;
+
+      const includeTags = parseTags(searchInput.value);
+      const excludeTags = parseTags(excludeInput.value);
+      const includeLowers = includeTags.map((t) => t.toLowerCase());
+      const excludeLowers = excludeTags.map((t) => t.toLowerCase());
+
+      if (!isTrashView) {
+        matchAnyBtn.classList.toggle("active", prefs.matchMode === "any");
+        matchAnyBtn.setAttribute("aria-pressed", prefs.matchMode === "any" ? "true" : "false");
+        matchAllBtn.classList.toggle("active", prefs.matchMode === "all");
+        matchAllBtn.setAttribute("aria-pressed", prefs.matchMode === "all" ? "true" : "false");
+
+        untaggedBtn.classList.toggle("active", untaggedOnly);
+        untaggedBtn.setAttribute("aria-pressed", untaggedOnly ? "true" : "false");
+
+        clickModeIncludeBtn.classList.toggle("active", tagClickMode === "include");
+        clickModeIncludeBtn.setAttribute("aria-pressed", tagClickMode === "include" ? "true" : "false");
+        clickModeExcludeBtn.classList.toggle("exclude-active", tagClickMode === "exclude");
+        clickModeExcludeBtn.setAttribute("aria-pressed", tagClickMode === "exclude" ? "true" : "false");
+
+        tagSortSelect.value = prefs.tagSort;
+
+        const hasAnyFilter =
+          untaggedOnly ||
+          includeTags.length > 0 ||
+          excludeTags.length > 0 ||
+          tagFilterInput.value.trim() !== "";
+        clearFiltersBtn.hidden = !hasAnyFilter;
+
+        if (untaggedOnly || includeTags.length > 0 || excludeTags.length > 0) {
+          const parts = [];
+          if (untaggedOnly) {
+            parts.push("只顯示「未加標籤」的筆記（暫時忽略上方標籤欄）");
+          } else {
+            if (includeTags.length > 0) {
+              const modeText = prefs.matchMode === "all" ? "同時符合全部" : "符合任一";
+              parts.push("包含（" + modeText + "）：" + includeTags.join("、"));
+            }
+            if (excludeTags.length > 0) {
+              parts.push("排除：" + excludeTags.join("、"));
+            }
+          }
+          activeFiltersBar.textContent = "目前條件 — " + parts.join(" ｜ ");
+          activeFiltersBar.hidden = false;
+        } else {
+          activeFiltersBar.hidden = true;
+        }
+
+        tagCloud.textContent = "";
+        const tagFilterKeyword = tagFilterInput.value.trim().toLowerCase();
+        const tagStats = getTagStats(tabNotes, prefs.tagSort).filter((stat) =>
+          tagFilterKeyword === "" ? true : stat.label.toLowerCase().includes(tagFilterKeyword)
+        );
+
+        if (tagStats.length === 0) {
+          const hint = document.createElement("span");
+          hint.className = "muted";
+          hint.textContent =
+            tagFilterKeyword !== ""
+              ? "沒有找到名稱包含「" + tagFilterInput.value.trim() + "」的標籤。"
+              : "這個分頁目前還沒有任何標籤。";
+          tagCloud.appendChild(hint);
+        } else {
+          for (const stat of tagStats) {
+            const lower = stat.label.toLowerCase();
+            const isIncluded = includeLowers.includes(lower);
+            const isExcluded = excludeLowers.includes(lower);
+
+            const btn = document.createElement("button");
+            btn.type = "button";
+            if (isExcluded) {
+              btn.className = "tag-chip excluded";
+              btn.setAttribute("aria-pressed", "true");
+              btn.textContent = "− #" + stat.label + " (" + stat.count + ")";
+            } else if (isIncluded) {
+              btn.className = "tag-chip active";
+              btn.setAttribute("aria-pressed", "true");
+              btn.textContent = "✓ #" + stat.label + " (" + stat.count + ")";
+            } else {
+              btn.className = "tag-chip";
+              btn.setAttribute("aria-pressed", "false");
+              btn.textContent = "#" + stat.label + " (" + stat.count + ")";
+            }
+            btn.addEventListener("click", () => toggleFilterTag(stat.label, tagClickMode));
+            tagCloud.appendChild(btn);
+          }
+        }
+      }
+
+      const displayNotes = isTrashView ? tabNotes : filterNotes(tabNotes);
+      if (isTrashView) {
+        resultCount.textContent = "垃圾桶共有 " + tabNotes.length + " 筆筆記";
+      } else if (untaggedOnly || includeTags.length > 0 || excludeTags.length > 0) {
+        resultCount.textContent =
+          "找到 " + displayNotes.length + " / " + tabNotes.length + " 筆符合條件的筆記";
+      } else {
+        const label = activeTab === "archive" ? "封存區共有 " : "使用中共 ";
+        resultCount.textContent = label + tabNotes.length + " 筆筆記";
+      }
+
+      noteList.textContent = "";
+      if (tabNotes.length === 0) {
+        const empty = document.createElement("div");
+        empty.className = "empty-state";
+        if (activeTab === "trash") {
+          empty.textContent = "垃圾桶是空的。";
+        } else if (activeTab === "archive") {
+          empty.textContent = "封存區還沒有筆記。在「使用中」按卡片上的「封存」，就可以先把暫時用不到的筆記收在這裡。";
+        } else {
+          empty.textContent = "還沒有任何筆記，先在上方輸入文字與標籤吧！";
+        }
+        noteList.appendChild(empty);
+        return;
+      }
+
+      if (displayNotes.length === 0) {
+        const empty = document.createElement("div");
+        empty.className = "empty-state";
+        empty.textContent = "找不到符合目前條件的筆記，可以調整條件或按「清除全部條件」。";
+        noteList.appendChild(empty);
+        return;
+      }
+
+      for (const note of displayNotes) {
+        if (!isTrashView && note.id === editingNoteId) {
+          noteList.appendChild(buildEditCard(note));
+          continue;
+        }
+
+        const card = document.createElement("article");
+        card.className = isTrashView ? "note-card trashed" : "note-card";
+
+        if (note.title && note.title.trim() !== "") {
+          const titleEl = document.createElement("h3");
+          titleEl.className = "note-title";
+          titleEl.textContent = note.title;
+          card.appendChild(titleEl);
+        }
+
+        const textEl = document.createElement("p");
+        const needsCollapse = isLongNote(note.text);
+        const isExpanded = expandedNoteIds.has(note.id);
+        textEl.className = needsCollapse && !isExpanded ? "note-text collapsed" : "note-text";
+        textEl.textContent = note.text;
+        card.appendChild(textEl);
+
+        if (needsCollapse) {
+          const expandBtn = document.createElement("button");
+          expandBtn.type = "button";
+          expandBtn.className = "btn-expand";
+          expandBtn.textContent = isExpanded
+            ? "收合內容 ▲"
+            : "展開全文（共 " + note.text.length + " 字）▼";
+          expandBtn.addEventListener("click", () => {
+            if (expandedNoteIds.has(note.id)) {
+              expandedNoteIds.delete(note.id);
+            } else {
+              expandedNoteIds.add(note.id);
+            }
+            render();
+          });
+          card.appendChild(expandBtn);
+        }
+
+        const tagsWrap = document.createElement("div");
+        tagsWrap.className = "note-tags";
+        if (note.tags.length === 0) {
+          const untagged = document.createElement("span");
+          untagged.className = "muted";
+          untagged.textContent = "未加標籤";
+          tagsWrap.appendChild(untagged);
+        } else {
+          for (const tag of note.tags) {
+            const isIncluded = !isTrashView && includeLowers.includes(tag.toLowerCase());
+            const tagBtn = document.createElement("button");
+            tagBtn.type = "button";
+            tagBtn.className = isIncluded ? "note-tag active" : "note-tag";
+            tagBtn.textContent = (isIncluded ? "✓ " : "") + "#" + tag;
+
+            if (isTrashView) {
+              tagBtn.disabled = true;
+              tagBtn.style.cursor = "default";
+            } else {
+              tagBtn.setAttribute("aria-pressed", isIncluded ? "true" : "false");
+              tagBtn.addEventListener("click", () => toggleFilterTag(tag, "include"));
+            }
+            tagsWrap.appendChild(tagBtn);
+          }
+        }
+        card.appendChild(tagsWrap);
+
+        const footer = document.createElement("div");
+        footer.className = "note-footer";
+
+        const timeEl = document.createElement("span");
+        timeEl.className = "muted";
+        if (isTrashView) {
+          timeEl.textContent = "刪除於 " + formatTime(note.deletedAt);
+        } else {
+          const isEdited = note.updatedAt !== note.createdAt;
+          timeEl.textContent = (isEdited ? "已編輯 " : "") + formatTime(note.updatedAt);
+        }
+        footer.appendChild(timeEl);
+
+        const actionsWrap = document.createElement("div");
+        actionsWrap.className = "note-actions";
+
+        const copyBtn = document.createElement("button");
+        copyBtn.type = "button";
+        copyBtn.className = "btn-action";
+        copyBtn.textContent = "複製";
+        copyBtn.addEventListener("click", async () => {
+          const payload =
+            note.title && note.title.trim() !== ""
+              ? note.title + "\n\n" + note.text
+              : note.text;
+          const ok = await copyTextSafely(payload);
+          if (ok) {
+            copyBtn.textContent = "已複製 ✓";
+            setTimeout(() => {
+              copyBtn.textContent = "複製";
+            }, 1500);
+          } else {
+            showStatus("無法自動複製，請改用長按選取文字手動複製。", true);
+          }
+        });
+        actionsWrap.appendChild(copyBtn);
+
+        if (isTrashView) {
+          const restoreBtn = document.createElement("button");
+          restoreBtn.type = "button";
+          restoreBtn.className = "btn-restore";
+          restoreBtn.textContent = "復原";
+          restoreBtn.addEventListener("click", () => {
+            const nextNotes = notes.map((item) =>
+              item.id === note.id ? { ...item, deletedAt: null } : item
+            );
+            if (saveNotes(nextNotes, { snapshotReason: "從垃圾桶復原筆記" })) {
+              notes = nextNotes;
+              if (lastDeletedNoteId === note.id) hideUndoToast();
+              showStatus(
+                note.archived ? "已復原回「封存區」。" : "已復原回「使用中」。",
+                false
+              );
+              render();
+            }
+          });
+          actionsWrap.appendChild(restoreBtn);
+
+          const purgeBtn = document.createElement("button");
+          purgeBtn.type = "button";
+          purgeBtn.className = "btn-delete";
+          purgeBtn.textContent = "永久刪除";
+          purgeBtn.addEventListener("click", async () => {
+            const confirmed = window.confirm("確定要「永久刪除」這筆筆記嗎？系統會先自動留一份快照，再刪除這筆。");
+            if (!confirmed) return;
+
+            await createSnapshot(notes, "永久刪除單筆前");
+            const nextNotes = notes.filter((item) => item.id !== note.id);
+            if (saveNotes(nextNotes, { skipAutoSnapshot: true })) {
+              notes = nextNotes;
+              if (lastDeletedNoteId === note.id) hideUndoToast();
+              showStatus("已永久刪除這筆筆記（可在「自動歷史快照」救回）。", false);
+              render();
+            }
+          });
+          actionsWrap.appendChild(purgeBtn);
+        } else {
+          const editBtn = document.createElement("button");
+          editBtn.type = "button";
+          editBtn.className = "btn-edit";
+          editBtn.textContent = "編輯";
+          editBtn.addEventListener("click", () => startEditing(note));
+          actionsWrap.appendChild(editBtn);
+
+          const archiveBtn = document.createElement("button");
+          archiveBtn.type = "button";
+          archiveBtn.className = "btn-archive";
+          archiveBtn.textContent = note.archived ? "取消封存" : "封存";
+          archiveBtn.addEventListener("click", () => {
+            const nextArchived = !note.archived;
+            const nextNotes = notes.map((item) =>
+              item.id === note.id ? { ...item, archived: nextArchived } : item
+            );
+            if (saveNotes(nextNotes, { snapshotReason: nextArchived ? "封存筆記" : "取消封存" })) {
+              notes = nextNotes;
+              showStatus(nextArchived ? "已移至「封存區」。" : "已移回「使用中」。", false);
+              render();
+            }
+          });
+          actionsWrap.appendChild(archiveBtn);
+
+          const deleteBtn = document.createElement("button");
+          deleteBtn.type = "button";
+          deleteBtn.className = "btn-delete";
+          deleteBtn.textContent = "刪除";
+          deleteBtn.addEventListener("click", async () => {
+            await createSnapshot(notes, "移至垃圾桶前");
+            const nextNotes = notes.map((item) =>
+              item.id === note.id
+                ? { ...item, deletedAt: new Date().toISOString() }
+                : item
+            );
+            if (saveNotes(nextNotes, { skipAutoSnapshot: true })) {
+              notes = nextNotes;
+              showUndoToast(note.id, "已將筆記移至垃圾桶");
+              render();
+            }
+          });
+          actionsWrap.appendChild(deleteBtn);
+        }
+
+        footer.appendChild(actionsWrap);
+        card.appendChild(footer);
+        noteList.appendChild(card);
+      }
+    }
+
+    function submitNewNote() {
+      const title = titleInput.value.trim();
+      const text = noteInput.value.trim();
+      if (!text) {
+        showStatus("請先輸入想儲存的文字內容。", true);
+        noteInput.focus();
+        return;
+      }
+
+      const tags = parseTags(tagInput.value);
+      const now = new Date().toISOString();
+      const newNote = {
+        id: generateId(),
+        title: title,
+        text: text,
+        tags: tags,
+        createdAt: now,
+        updatedAt: now,
+        archived: false,
+        deletedAt: null
+      };
+
+      const nextNotes = [newNote, ...notes];
+      if (saveNotes(nextNotes, { snapshotReason: "新增筆記後自動快照" })) {
+        notes = nextNotes;
+        clearDraft();
+        if (activeTab !== "active") activeTab = "active";
+        showStatus(
+          tags.length > 0
+            ? "已儲存！共加上 " + tags.length + " 個標籤。"
+            : "已儲存文字（尚未加上標籤）。",
+          false
+        );
+        render();
+        noteInput.focus();
+      }
+    }
+
+    async function checkStoragePersistence() {
+      if (!navigator.storage || typeof navigator.storage.persisted !== "function") {
+        persistStatusText.textContent = "目前瀏覽器未提供查詢保存權限的功能，建議偶爾手動匯出 JSON 備份檔。";
+        requestPersistBtn.hidden = true;
+        return;
+      }
+
+      try {
+        const isPersisted = await navigator.storage.persisted();
+        if (isPersisted) {
+          persistStatusText.textContent = "狀態：已開啟「優先保留資料」（瀏覽器較不會自動清掉暫存；但仍建議定期備份）。";
+          requestPersistBtn.hidden = true;
+        } else {
+          persistStatusText.textContent = "狀態：一般保存模式（空間緊張或久未開啟時瀏覽器可能清除資料）。";
+          requestPersistBtn.hidden = typeof navigator.storage.persist !== "function";
+        }
+      } catch {
+        persistStatusText.textContent = "目前無法讀取保存權限狀態。";
+        requestPersistBtn.hidden = true;
+      }
+    }
+
+    requestPersistBtn.addEventListener("click", async () => {
+      if (!navigator.storage || typeof navigator.storage.persist !== "function") return;
+      try {
+        const granted = await navigator.storage.persist();
+        if (granted) {
+          persistStatusText.textContent = "成功！瀏覽器已開啟「優先保留資料」。";
+          requestPersistBtn.hidden = true;
+          showBackupStatus("已開啟瀏覽器優先保留權限！", false);
+        } else {
+          persistStatusText.textContent = "瀏覽器目前尚未核准自動保留（常見於本機測試環境；部署到 HTTPS 並加入主畫面後通常較容易核准）。";
+          showBackupStatus("瀏覽器暫未核准，可先依賴備份提醒、自動快照與定期匯出 JSON 備份。", false);
+        }
+      } catch (err) {
+        console.warn("申請 persist 失敗：", err);
+        showBackupStatus("申請失敗，你的資料仍保存在雙層本機空間中。", true);
+      }
+    });
+
+    // --- 備份提醒事件 ---
+    reminderExportBtn.addEventListener("click", exportBackupFile);
+    exportBtn.addEventListener("click", exportBackupFile);
+
+    reminderSnoozeBtn.addEventListener("click", () => {
+      const { reasons } = getBackupReminderReasons();
+      if (isPreviewingReminder && reasons.length === 0) {
+        isPreviewingReminder = false;
+        renderBackupReminder();
+        return;
+      }
+      isPreviewingReminder = false;
+      prefs.reminderSnoozeUntil = new Date(Date.now() + SNOOZE_DURATION_MS).toISOString();
+      savePrefs();
+      renderBackupReminder();
+      showStatus("已暫停備份提醒 24 小時（也可隨時到下方「防丟保險與備份」手動匯出）。", false);
+    });
+
+    reminderSettingsBtn.addEventListener("click", () => {
+      backupPanel.open = true;
+      backupPanel.scrollIntoView({ behavior: "smooth", block: "start" });
+      setTimeout(() => reminderDaysSelect.focus({ preventScroll: true }), 250);
+    });
+
+    reminderDaysSelect.addEventListener("change", () => {
+      const val = Number(reminderDaysSelect.value);
+      if (VALID_REMINDER_DAYS.includes(val)) {
+        prefs.reminderDays = val;
+        isPreviewingReminder = false;
+        savePrefs();
+        renderBackupReminder();
+        showBackupStatus(
+          val === 0 ? "已關閉天數備份提醒。" : "已設定：超過 " + val + " 天未備份時自動提醒。",
+          false
+        );
+      }
+    });
+
+    reminderChangesSelect.addEventListener("change", () => {
+      const val = Number(reminderChangesSelect.value);
+      if (VALID_REMINDER_CHANGES.includes(val)) {
+        prefs.reminderChanges = val;
+        isPreviewingReminder = false;
+        savePrefs();
+        renderBackupReminder();
+        showBackupStatus(
+          val === 0 ? "已關閉次數備份提醒。" : "已設定：累積 " + val + " 次未備份異動時自動提醒。",
+          false
+        );
+      }
+    });
+
+    previewReminderBtn.addEventListener("click", () => {
+      isPreviewingReminder = true;
+      renderBackupReminder();
+      backupReminderBanner.scrollIntoView({ behavior: "smooth", block: "start" });
+    });
+
+    clearSnoozeBtn.addEventListener("click", () => {
+      prefs.reminderSnoozeUntil = null;
+      savePrefs();
+      renderBackupReminder();
+      showBackupStatus("已恢復備份提醒檢查。", false);
+    });
+
+    // --- 其他事件監聽 ---
+    fontSmallBtn.addEventListener("click", () => applyFontSize("small", true));
+    fontMediumBtn.addEventListener("click", () => applyFontSize("medium", true));
+    fontLargeBtn.addEventListener("click", () => applyFontSize("large", true));
+
+    noteForm.addEventListener("submit", (event) => {
+      event.preventDefault();
+      submitNewNote();
+    });
+
+    titleInput.addEventListener("input", saveDraft);
+    noteInput.addEventListener("input", saveDraft);
+    tagInput.addEventListener("input", () => {
+      saveDraft();
+      renderQuickTags();
+    });
+
+    [titleInput, noteInput, tagInput].forEach((el) => {
+      el.addEventListener("keydown", (event) => {
+        if (isImeComposing(event)) return;
+        if ((event.ctrlKey || event.metaKey) && event.key === "Enter") {
+          event.preventDefault();
+          submitNewNote();
+        }
+      });
+    });
+
+    clearDraftBtn.addEventListener("click", () => {
+      const confirmed = window.confirm("確定要清空目前尚未送出的草稿嗎？");
+      if (!confirmed) return;
+      clearDraft();
+      noteInput.focus();
+    });
+
+    tabActive.addEventListener("click", () => switchTab("active"));
+    tabArchive.addEventListener("click", () => switchTab("archive"));
+    tabTrash.addEventListener("click", () => switchTab("trash"));
+
+    searchInput.addEventListener("input", () => {
+      if (untaggedOnly && searchInput.value.trim() !== "") untaggedOnly = false;
+      render();
+    });
+    excludeInput.addEventListener("input", () => {
+      if (untaggedOnly && excludeInput.value.trim() !== "") untaggedOnly = false;
+      render();
+    });
+
+    matchAnyBtn.addEventListener("click", () => {
+      prefs.matchMode = "any";
+      savePrefs();
+      render();
+    });
+    matchAllBtn.addEventListener("click", () => {
+      prefs.matchMode = "all";
+      savePrefs();
+      render();
+    });
+
+    untaggedBtn.addEventListener("click", () => {
+      untaggedOnly = !untaggedOnly;
+      render();
+    });
+
+    clickModeIncludeBtn.addEventListener("click", () => {
+      tagClickMode = "include";
+      render();
+    });
+    clickModeExcludeBtn.addEventListener("click", () => {
+      tagClickMode = "exclude";
+      render();
+    });
+
+    tagFilterInput.addEventListener("input", render);
+    tagSortSelect.addEventListener("change", () => {
+      prefs.tagSort = tagSortSelect.value;
+      savePrefs();
+      render();
+    });
+
+    clearFiltersBtn.addEventListener("click", () => {
+      searchInput.value = "";
+      excludeInput.value = "";
+      tagFilterInput.value = "";
+      untaggedOnly = false;
+      render();
+    });
+
+    emptyTrashBtn.addEventListener("click", async () => {
+      const trashCount = notes.filter((n) => n.deletedAt !== null).length;
+      if (trashCount === 0) return;
+      const confirmed = window.confirm(
+        "確定要清空垃圾桶嗎？這 " + trashCount + " 筆筆記會移除（清空前會自動拍一份歷史快照備份）。"
+      );
+      if (!confirmed) return;
+
+      await createSnapshot(notes, "清空垃圾桶前");
+      const nextNotes = notes.filter((n) => n.deletedAt === null);
+      if (saveNotes(nextNotes, { skipAutoSnapshot: true })) {
+        notes = nextNotes;
+        hideUndoToast();
+        showStatus("已清空垃圾桶（若誤刪可從「自動歷史快照」還原）。", false);
+        render();
+      }
+    });
+
+    undoBtn.addEventListener("click", () => {
+      if (!lastDeletedNoteId) {
+        hideUndoToast();
+        return;
+      }
+      const targetId = lastDeletedNoteId;
+      const nextNotes = notes.map((item) =>
+        item.id === targetId ? { ...item, deletedAt: null } : item
+      );
+      if (saveNotes(nextNotes, { snapshotReason: "復原刪除筆記" })) {
+        notes = nextNotes;
+        hideUndoToast();
+        showStatus("已復原剛才刪除的筆記！", false);
+        render();
+      }
+    });
+    undoCloseBtn.addEventListener("click", hideUndoToast);
+
+    // 標籤全域改名／合併／刪除
+    renameTagBtn.addEventListener("click", async () => {
+      const oldTag = globalTagSelect.value;
+      if (!oldTag) return;
+
+      const parsedNew = parseTags(globalTagNewInput.value);
+      if (parsedNew.length !== 1) {
+        showGlobalTagStatus("請輸入「單一個」新標籤名稱（不要包含逗號或空白）。", true);
+        globalTagNewInput.focus();
+        return;
+      }
+
+      const newTag = parsedNew[0];
+      if (oldTag === newTag) {
+        showGlobalTagStatus("新名稱和原本完全一樣，沒有需要修改。", true);
+        return;
+      }
+
+      const oldLower = oldTag.toLowerCase();
+      const newLower = newTag.toLowerCase();
+      const isCaseOnlyRename = oldLower === newLower;
+
+      const liveNotes = notes.filter((n) => n.deletedAt === null);
+      const affectedCount = liveNotes.filter((n) =>
+        n.tags.some((t) => t.toLowerCase() === oldLower)
+      ).length;
+      const targetExists =
+        !isCaseOnlyRename &&
+        liveNotes.some((n) => n.tags.some((t) => t.toLowerCase() === newLower));
+
+      const confirmMsg = targetExists
+        ? "標籤 #" + newTag + " 已存在。確定要把所有 #" + oldTag + "（共 " + affectedCount + " 筆筆記）合併到 #" + newTag + " 嗎？"
+        : "確定要把所有筆記裡的 #" + oldTag + "（共 " + affectedCount + " 筆）改名為 #" + newTag + " 嗎？";
+
+      if (!window.confirm(confirmMsg)) return;
+
+      await createSnapshot(notes, "改名／合併標籤 #" + oldTag + " 前");
+      const nextNotes = notes.map((note) => {
+        if (note.deletedAt !== null) return note;
+        const hasOld = note.tags.some((t) => t.toLowerCase() === oldLower);
+        if (!hasOld) return note;
+
+        const mapped = note.tags.map((t) => (t.toLowerCase() === oldLower ? newTag : t));
+        return {
+          ...note,
+          tags: mergeUniqueTags([], mapped),
+          updatedAt: new Date().toISOString()
+        };
+      });
+
+      if (saveNotes(nextNotes, { skipAutoSnapshot: true, skipChangeCount: affectedCount === 0 })) {
+        notes = nextNotes;
+        if (editingNoteId) {
+          editingTags = mergeUniqueTags(
+            [],
+            editingTags.map((t) => (t.toLowerCase() === oldLower ? newTag : t))
+          );
+          saveEditDraft();
+        }
+        searchInput.value = mergeUniqueTags(
+          [],
+          parseTags(searchInput.value).map((t) => (t.toLowerCase() === oldLower ? newTag : t))
+        ).join(" ");
+        excludeInput.value = mergeUniqueTags(
+          [],
+          parseTags(excludeInput.value).map((t) => (t.toLowerCase() === oldLower ? newTag : t))
+        ).join(" ");
+
+        globalTagNewInput.value = "";
+        showGlobalTagStatus(
+          targetExists
+            ? "已完成合併！共更新 " + affectedCount + " 筆筆記。"
+            : "已將 #" + oldTag + " 改名為 #" + newTag + "（共更新 " + affectedCount + " 筆）。",
+          false
+        );
+        render();
+      }
+    });
+
+    deleteTagBtn.addEventListener("click", async () => {
+      const targetTag = globalTagSelect.value;
+      if (!targetTag) return;
+
+      const targetLower = targetTag.toLowerCase();
+      const liveNotes = notes.filter((n) => n.deletedAt === null);
+      const affectedCount = liveNotes.filter((n) =>
+        n.tags.some((t) => t.toLowerCase() === targetLower)
+      ).length;
+
+      const confirmed = window.confirm(
+        "確定要從所有使用中與封存筆記移除標籤 #" + targetTag + " 嗎？（共影響 " + affectedCount + " 筆，筆記文字本身會保留。）"
+      );
+      if (!confirmed) return;
+
+      await createSnapshot(notes, "刪除標籤 #" + targetTag + " 前");
+      const nextNotes = notes.map((note) => {
+        if (note.deletedAt !== null) return note;
+        const hasTag = note.tags.some((t) => t.toLowerCase() === targetLower);
+        if (!hasTag) return note;
+        return {
+          ...note,
+          tags: note.tags.filter((t) => t.toLowerCase() !== targetLower),
+          updatedAt: new Date().toISOString()
+        };
+      });
+
+      if (saveNotes(nextNotes, { skipAutoSnapshot: true, skipChangeCount: affectedCount === 0 })) {
+        notes = nextNotes;
+        if (editingNoteId) {
+          editingTags = editingTags.filter((t) => t.toLowerCase() !== targetLower);
+          saveEditDraft();
+        }
+        searchInput.value = parseTags(searchInput.value)
+          .filter((t) => t.toLowerCase() !== targetLower)
+          .join(" ");
+        excludeInput.value = parseTags(excludeInput.value)
+          .filter((t) => t.toLowerCase() !== targetLower)
+          .join(" ");
+
+        showGlobalTagStatus("已從 " + affectedCount + " 筆筆記移除標籤 #" + targetTag + "。", false);
+        render();
+      }
+    });
+
+    // 匯入 JSON 備份檔
+    importFileInput.addEventListener("change", () => {
+      const file = importFileInput.files && importFileInput.files[0];
+      if (!file) return;
+
+      const reader = new FileReader();
+      reader.onload = async () => {
+        try {
+          const parsed = JSON.parse(String(reader.result));
+          const rawList = Array.isArray(parsed)
+            ? parsed
+            : parsed && Array.isArray(parsed.notes)
+              ? parsed.notes
+              : null;
+
+          if (!rawList) {
+            showBackupStatus("匯入失敗：這個檔案不是有效的筆記備份 JSON 格式。", true);
+            return;
+          }
+
+          const importedNotes = rawList.map(normalizeNote).filter(Boolean);
+          if (importedNotes.length === 0 && rawList.length > 0) {
+            showBackupStatus("匯入失敗：檔案內容格式不符，沒有讀到可用筆記。", true);
+            return;
+          }
+
+          if (importModeOverwrite.checked) {
+            const confirmed = window.confirm(
+              "你選擇了「完全覆蓋」。確定要用備份檔的 " + importedNotes.length + " 筆筆記取代目前所有的 " + notes.length + " 筆資料嗎？（覆蓋前會先自動留一份快照）"
+            );
+            if (!confirmed) return;
+
+            await createSnapshot(notes, "覆蓋匯入前");
+            if (saveNotes(importedNotes, { skipAutoSnapshot: true })) {
+              notes = importedNotes;
+              clearEditDraft();
+              resetEditingState();
+              hideUndoToast();
+              showBackupStatus("已完成覆蓋匯入，目前共有 " + notes.length + " 筆筆記。", false);
+              render();
+            }
+          } else {
+            await createSnapshot(notes, "合併匯入前");
+            const map = new Map();
+            for (const existing of notes) {
+              map.set(existing.id, existing);
+            }
+
+            let addedCount = 0;
+            let updatedCount = 0;
+            let keptExistingCount = 0;
+
+            for (const incoming of importedNotes) {
+              if (!map.has(incoming.id)) {
+                map.set(incoming.id, incoming);
+                addedCount += 1;
+              } else {
+                const current = map.get(incoming.id);
+                if (Date.parse(incoming.updatedAt) > Date.parse(current.updatedAt)) {
+                  map.set(incoming.id, incoming);
+                  updatedCount += 1;
+                } else {
+                  keptExistingCount += 1;
+                }
+              }
+            }
+
+            const mergedNotes = Array.from(map.values());
+            const hasDiff = addedCount + updatedCount > 0;
+            if (saveNotes(mergedNotes, { skipAutoSnapshot: true, skipChangeCount: !hasDiff })) {
+              notes = mergedNotes;
+              clearEditDraft();
+              resetEditingState();
+              showBackupStatus(
+                "合併完成！新增 " +
+                  addedCount +
+                  " 筆、更新 " +
+                  updatedCount +
+                  " 筆、保留本機較新 " +
+                  keptExistingCount +
+                  " 筆。",
+                false
+              );
+              render();
+            }
+          }
+        } catch (err) {
+          console.error("匯入 JSON 失敗：", err);
+          showBackupStatus("匯入失敗：檔案可能不是有效的 JSON 或內容已損毀。", true);
+        } finally {
+          importFileInput.value = "";
+        }
+      };
+
+      reader.onerror = () => {
+        showBackupStatus("讀取檔案時發生錯誤，請重新選擇備份檔。", true);
+        importFileInput.value = "";
+      };
+
+      reader.readAsText(file, "UTF-8");
+    });
+
+    // 全域電腦鍵盤快捷鍵
+    document.addEventListener("keydown", (event) => {
+      if (isImeComposing(event)) return;
+
+      if (
+        event.key === "/" &&
+        !event.ctrlKey &&
+        !event.metaKey &&
+        !event.altKey &&
+        !isTypingElement(event.target)
+      ) {
+        if (activeTab !== "trash") {
+          event.preventDefault();
+          searchInput.focus();
+          searchInput.select();
+        }
+        return;
+      }
+
+      if (event.key === "Escape") {
+        if (editingNoteId !== null) {
+          event.preventDefault();
+          cancelEditing();
+          return;
+        }
+        const activeEl = document.activeElement;
+        if (
+          (activeEl === searchInput || activeEl === excludeInput || activeEl === tagFilterInput) &&
+          activeEl.value.trim() !== ""
+        ) {
+          activeEl.value = "";
+          render();
+          return;
+        }
+        if (isTypingElement(activeEl)) {
+          activeEl.blur();
+        }
+      }
+    });
+
+    // 關閉或切換分頁時強制補存草稿；切回畫面時重新檢查是否已跨過提醒天數
+    window.addEventListener("pagehide", flushAllDrafts);
+    window.addEventListener("beforeunload", flushAllDrafts);
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState === "hidden") {
+        flushAllDrafts();
+      } else {
+        renderBackupReminder();
+      }
+    });
+
+    // 網路連線狀態變化時，即時更新離線標籤
+    window.addEventListener("online", refreshPwaBadge);
+    window.addEventListener("offline", refreshPwaBadge);
+
+    // --- 啟動初始化與雙層資料自動救援 ---
+    async function initApp() {
+      if (window.location.protocol === "file:") {
+        fileProtocolWarn.hidden = false;
+      }
+
+      if (prefs.changesSinceExport === null) {
+        prefs.changesSinceExport = notes.filter((n) => n.deletedAt === null).length;
+        savePrefs();
+      }
+
+      applyFontSize(prefs.fontSize, false);
+      loadDraft();
+      restoreEditDraftIfAny();
+      render();
+
+      // 註冊第二階段離線快取 Service Worker
+      registerServiceWorker();
+
+      const localMeta = readLocalMeta();
+      const hasLocalRaw = (() => {
+        try {
+          return localStorage.getItem(STORAGE_KEY) !== null;
+        } catch {
+          return false;
+        }
+      })();
+
+      const idbBackup = await readLatestFromIDB();
+
+      if (idbBackup && Array.isArray(idbBackup.notes)) {
+        const idbUpdatedMs = Date.parse(idbBackup.updatedAt || "") || 0;
+        const localUpdatedMs = localMeta ? Date.parse(localMeta.updatedAt || "") || 0 : 0;
+
+        const localWiped = !hasLocalRaw && idbBackup.notes.length > 0;
+        const idbStrictlyNewer =
+          localMeta !== null && idbUpdatedMs > localUpdatedMs && idbBackup.notes.length > 0;
+
+        if (localWiped || idbStrictlyNewer) {
+          const recovered = idbBackup.notes.map(normalizeNote).filter(Boolean);
+          notes = recovered;
+          try {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(recovered));
+            localStorage.setItem(
+              STORAGE_META_KEY,
+              JSON.stringify({ updatedAt: idbBackup.updatedAt, count: recovered.length })
+            );
+          } catch {}
+          restoreEditDraftIfAny();
+          render();
+          showStatus(
+            "偵測到瀏覽器暫存曾遺失或較舊，已自動從本機大倉庫救回 " + recovered.length + " 筆筆記！",
+            false
+          );
+          updateSaveBadge("已從本機大倉庫自動恢復", false);
+        } else {
+          const snaps = await listSnapshots();
+          if (snaps.length === 0 && notes.length > 0) {
+            await createSnapshot(notes, "啟動自動快照");
+          }
+          updateSaveBadge("雙層自動保存已啟用（小抽屜＋大倉庫）", false);
+        }
+      } else {
+        const nowIso = new Date().toISOString();
+        const synced = await writeLatestToIDB(notes, nowIso);
+        if (synced) {
+          try {
+            localStorage.setItem(
+              STORAGE_META_KEY,
+              JSON.stringify({ updatedAt: nowIso, count: notes.length })
+            );
+          } catch {}
+          if (notes.length > 0) {
+            await createSnapshot(notes, "首次建立本機保險庫快照");
+          }
+          updateSaveBadge("雙層自動保存已啟用（小抽屜＋大倉庫）", false);
+        } else {
+          updateSaveBadge("單層本機保存中（建議定期匯出備份）", true);
+        }
+      }
+
+      await checkStoragePersistence();
+      await renderSnapshotList();
+    }
+
+    initApp();
+  </script>
+</body>
+</html>
