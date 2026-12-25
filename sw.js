@@ -1,8 +1,8 @@
 "use strict";
 
-// 快取版本號：第三階段加入本機 vendor 套件與雲端同步版 index.html，從 v2 升到 v3
-// 啟用後會自動刪除舊版 multi-tag-notes-v2 快取，避免裝置一直讀到舊畫面
-const CACHE_NAME = "multi-tag-notes-v3";
+// 快取版本號：新增 vendor/rxjs.umd.min.js，從 v3 升到 v4
+// 啟用後會自動刪除舊版 multi-tag-notes-v3 快取，避免裝置一直讀到舊畫面
+const CACHE_NAME = "multi-tag-notes-v4";
 
 // 第一次安裝離線小幫手時，要預先存進快取的核心檔案清單（皆使用相對路徑）
 const PRECACHE_URLS = [
@@ -10,6 +10,7 @@ const PRECACHE_URLS = [
   "./index.html",
   "./manifest.json",
   "./vendor/dexie.min.js",
+  "./vendor/rxjs.umd.min.js",
   "./vendor/dexie-cloud-addon.min.js",
   "./icons/icon-192.png",
   "./icons/icon-512.png",
