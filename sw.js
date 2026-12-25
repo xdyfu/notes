@@ -1,14 +1,16 @@
 "use strict";
 
-// 快取版本號：本次將名稱改為「筆記本」，同步從 v1 升到 v2
-// 啟用後會自動刪除舊版 multi-tag-notes-v1 快取，避免裝置一直讀到舊名稱
-const CACHE_NAME = "multi-tag-notes-v2";
+// 快取版本號：第三階段加入本機 vendor 套件與雲端同步版 index.html，從 v2 升到 v3
+// 啟用後會自動刪除舊版 multi-tag-notes-v2 快取，避免裝置一直讀到舊畫面
+const CACHE_NAME = "multi-tag-notes-v3";
 
-// 第一次安裝離線小幫手時，要預先存進快取的核心檔案清單（皆使用相對路徑，方便未來部署到子資料夾）
+// 第一次安裝離線小幫手時，要預先存進快取的核心檔案清單（皆使用相對路徑）
 const PRECACHE_URLS = [
   "./",
   "./index.html",
   "./manifest.json",
+  "./vendor/dexie.min.js",
+  "./vendor/dexie-cloud-addon.min.js",
   "./icons/icon-192.png",
   "./icons/icon-512.png",
   "./icons/apple-touch-icon.png"
@@ -22,9 +24,9 @@ self.addEventListener("install", (event) => {
       try {
         await cache.addAll(PRECACHE_URLS);
       } catch (err) {
-        // 如果任何一個檔案找不到（例如檔名多出 .txt 或資料夾拼錯），會停在這裡方便按 F12 排查
+        // 如果任何一個檔案找不到（例如 vendor 檔名拼錯或多出 .txt），會停在這裡方便按 F12 排查
         console.error(
-          "[SW] 預存核心檔案失敗，請檢查 manifest.json 與 icons 資料夾內的檔名／路徑：",
+          "[SW] 預存核心檔案失敗，請檢查 vendor/、manifest.json 與 icons/ 內的檔名與路徑：",
           err
         );
         throw err;
@@ -58,12 +60,12 @@ self.addEventListener("activate", (event) => {
 self.addEventListener("fetch", (event) => {
   const request = event.request;
 
-  // 只處理單純讀取資料的 GET 請求，避免影響未來第三階段的新增／修改同步請求
+  // 只處理單純讀取資料的 GET 請求，避免影響雲端同步的新增／修改請求
   if (request.method !== "GET") return;
 
   const url = new URL(request.url);
 
-  // 只快取同一個網站底下的檔案，不攔截外部網站或未來雲端資料庫的連線
+  // 只快取同一個網站底下的檔案，絕不攔截雲端資料庫（*.dexie.cloud）的連線
   if (url.origin !== self.location.origin) return;
 
   // 不要攔截 sw.js 本身，讓瀏覽器每次都能直接檢查離線小幫手有沒有新版本
@@ -98,7 +100,7 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
-  // 其他同源靜態檔案（如圖示與 manifest.json）採用「快取優先」：先秒開快取，找不到才連網
+  // 其他同源靜態檔案（如 vendor/ 套件、圖示與 manifest.json）採用「快取優先」：先秒開快取，找不到才連網
   event.respondWith(
     (async () => {
       const cache = await caches.open(CACHE_NAME);

@@ -135,6 +135,12 @@
       border-color: #d97706;
     }
 
+    .save-badge.error {
+      background-color: #450a0a;
+      color: #fecaca;
+      border-color: #ef4444;
+    }
+
     .save-badge.info {
       background-color: #172554;
       color: #bfdbfe;
@@ -149,6 +155,125 @@
       border: 1px solid #f59e0b;
       color: #fef3c7;
       font-size: var(--small-size);
+      word-break: break-word;
+    }
+
+    /* 第三階段：帳號資訊與同步操作列 */
+    .account-bar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-top: 12px;
+      padding: 12px 14px;
+      border-radius: 12px;
+      background-color: #1e293b;
+      border: 1px solid #334155;
+    }
+
+    .account-info {
+      font-size: var(--small-size);
+      color: #cbd5e1;
+      word-break: break-all;
+    }
+
+    .account-email {
+      color: #93c5fd;
+      font-weight: 700;
+    }
+
+    .account-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-left: auto;
+    }
+
+    /* 第三階段：自訂深色 Email + OTP 登入與互動提示卡片 */
+    .auth-card {
+      background-color: #1e293b;
+      border: 1.5px solid #3b82f6;
+      border-radius: 14px;
+      padding: 18px 16px;
+      margin-bottom: 16px;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.42);
+    }
+
+    .auth-title {
+      margin: 0 0 6px 0;
+      font-size: var(--card-title-size);
+      color: #93c5fd;
+    }
+
+    .auth-desc {
+      margin: 0 0 12px 0;
+      font-size: var(--small-size);
+      color: #cbd5e1;
+    }
+
+    .auth-alerts {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .auth-alert {
+      padding: 10px 12px;
+      border-radius: 10px;
+      font-size: var(--small-size);
+      word-break: break-word;
+    }
+
+    .auth-alert.info {
+      background-color: #172554;
+      border: 1px solid #3b82f6;
+      color: #dbeafe;
+    }
+
+    .auth-alert.warning {
+      background-color: #451a03;
+      border: 1px solid #f59e0b;
+      color: #fef3c7;
+    }
+
+    .auth-alert.error {
+      background-color: #450a0a;
+      border: 1px solid #ef4444;
+      color: #fecaca;
+    }
+
+    .auth-alert-copy {
+      margin-top: 8px;
+    }
+
+    .auth-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 4px;
+    }
+
+    .auth-actions .btn-primary {
+      flex: 1;
+      width: auto;
+      min-width: 160px;
+    }
+
+    .auth-note {
+      margin: 12px 0 0 0;
+      padding-top: 10px;
+      border-top: 1px solid #334155;
+      font-size: var(--small-size);
+      color: #94a3b8;
+    }
+
+    .auth-options {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-bottom: 12px;
     }
 
     /* 頂端備份提醒橫幅 */
@@ -319,6 +444,8 @@
 
     textarea,
     input[type="text"],
+    input[type="email"],
+    input[type="password"],
     select {
       width: 100%;
       font-family: inherit;
@@ -332,12 +459,16 @@
     }
 
     textarea::placeholder,
-    input[type="text"]::placeholder {
+    input[type="text"]::placeholder,
+    input[type="email"]::placeholder,
+    input[type="password"]::placeholder {
       color: #7c8ea6;
     }
 
     textarea:focus,
     input[type="text"]:focus,
+    input[type="email"]:focus,
+    input[type="password"]:focus,
     select:focus {
       outline: none;
       border-color: #60a5fa;
@@ -409,6 +540,11 @@
       transition: background-color 0.15s ease, border-color 0.15s ease;
     }
 
+    button:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
+
     .btn-primary {
       width: 100%;
       min-height: 46px;
@@ -418,7 +554,7 @@
       padding: 10px 16px;
     }
 
-    .btn-primary:hover {
+    .btn-primary:hover:not(:disabled) {
       background-color: #3b82f6;
     }
 
@@ -433,7 +569,7 @@
       flex-shrink: 0;
     }
 
-    .btn-secondary:hover {
+    .btn-secondary:hover:not(:disabled) {
       background-color: #475569;
     }
 
@@ -447,7 +583,7 @@
       white-space: nowrap;
     }
 
-    .btn-danger:hover {
+    .btn-danger:hover:not(:disabled) {
       background-color: #991b1b;
     }
 
@@ -1192,16 +1328,30 @@
           <span id="fontFeedback" class="font-feedback" aria-live="polite"></span>
         </div>
       </div>
-      <p class="subtitle">第二階段 PWA 版（深色）：雙層本機保存＋備份提醒＋離線開啟</p>
+      <p class="subtitle">第三階段雲端同步版（深色）：Email 驗證碼登入＋多裝置同步＋離線開啟</p>
       <div class="save-state-row">
-        <span id="saveStateBadge" class="save-badge">本機自動保護啟動中…</span>
+        <span id="syncStateBadge" class="save-badge info">正在啟動雲端同步元件…</span>
         <span id="pwaStatusBadge" class="save-badge info">離線保護啟動中…</span>
       </div>
+
       <div id="fileProtocolWarn" class="protocol-warning" hidden>
-        提醒：你目前是直接雙擊打開檔案（file://），部分瀏覽器會限制資料留存，而且離線功能不會生效。建議改用本機伺服器打開 http://localhost:8000 ，草稿、雙層備份與離線開啟才能穩定運作。
+        提醒：你目前是直接雙擊打開檔案（file://），瀏覽器會限制登入、雲端同步與離線快取功能。請改用 GitHub Pages 的 https:// 正式網址或本機伺服器（localhost）開啟。
       </div>
 
-      <!-- 頂端備份提醒橫幅（符合天數或異動筆數條件時自動顯示） -->
+      <div id="cloudConfigWarn" class="protocol-warning" hidden></div>
+
+      <!-- 已登入時顯示的帳號與手動同步／登出列 -->
+      <div id="accountBar" class="account-bar" hidden>
+        <div class="account-info">
+          目前帳號：<span id="accountEmailLabel" class="account-email"></span>
+        </div>
+        <div class="account-actions">
+          <button id="manualSyncBtn" type="button" class="btn-secondary">立即同步</button>
+          <button id="logoutBtn" type="button" class="btn-secondary">登出</button>
+        </div>
+      </div>
+
+      <!-- 頂端備份提醒橫幅（登入後符合天數或異動筆數條件時顯示） -->
       <aside id="backupReminderBanner" class="backup-reminder" role="alert" hidden>
         <p id="reminderTitle" class="reminder-title">建議下載一份筆記備份檔</p>
         <p id="reminderDesc" class="reminder-desc"></p>
@@ -1213,284 +1363,299 @@
       </aside>
     </header>
 
-    <!-- 資料小統計 -->
-    <section class="stats-grid" aria-label="資料小統計">
-      <div class="stat-box">
-        <span id="statActive" class="stat-value">0</span>
-        <span class="stat-name">使用中筆記</span>
-      </div>
-      <div class="stat-box">
-        <span id="statTags" class="stat-value">0</span>
-        <span class="stat-name">標籤總數</span>
-      </div>
-      <div class="stat-box">
-        <span id="statUntagged" class="stat-value">0</span>
-        <span class="stat-name">未加標籤</span>
-      </div>
-      <div class="stat-box">
-        <span id="statArchived" class="stat-value">0</span>
-        <span class="stat-name">封存中</span>
-      </div>
-      <div class="stat-box">
-        <span id="statTrash" class="stat-value">0</span>
-        <span class="stat-name">垃圾桶</span>
-      </div>
+    <!-- 第三階段：自訂深色 Email + OTP 登入與互動提示卡片 -->
+    <section id="authCard" class="auth-card" aria-label="帳號登入與同步提示" hidden>
+      <h2 id="authTitle" class="auth-title">登入你的雲端筆記本</h2>
+      <p id="authDesc" class="auth-desc"></p>
+      <div id="authAlerts" class="auth-alerts" hidden></div>
+      <div id="authContent"></div>
+      <div id="authStatusMessage" class="status-message" role="status" hidden></div>
+      <p id="authFootnote" class="auth-note">
+        說明：首次登入需要網路接收一次性驗證碼；登入後即使斷網也能新增與修改筆記，恢復連線會自動同步。雲端預設採私有空間隔離（每個帳號只能讀寫自己資料）；兩台裝置若同時離線改到同一個欄位，會以伺服器結果為準（目前不會自動產生衝突副本）。
+      </p>
     </section>
 
-    <!-- 新增筆記區塊 -->
-    <section class="card" aria-label="新增筆記">
-      <div class="card-header-row">
-        <h2 class="card-title">新增文字與標籤</h2>
-        <div class="draft-bar">
-          <span id="draftStatus" hidden></span>
-          <button id="clearDraftBtn" type="button" class="btn-link" hidden>清空草稿</button>
+    <!-- 主工作區（未登入前先隱藏，避免誤把筆記存進未登入空間或看到其他帳號資料） -->
+    <div id="appWorkspace" hidden>
+      <!-- 資料小統計 -->
+      <section class="stats-grid" aria-label="資料小統計">
+        <div class="stat-box">
+          <span id="statActive" class="stat-value">0</span>
+          <span class="stat-name">使用中筆記</span>
         </div>
-      </div>
-      <form id="noteForm">
-        <label for="titleInput">標題（選填）</label>
-        <input
-          id="titleInput"
-          type="text"
-          placeholder="可留空"
-        />
-
-        <label for="noteInput">文字內容</label>
-        <textarea
-          id="noteInput"
-          placeholder="在這裡貼上或輸入想儲存的文字（打字會自動暫存草稿；電腦可按 Ctrl + Enter 儲存）"
-        ></textarea>
-
-        <label for="tagInput">標籤（可填多個）</label>
-        <input
-          id="tagInput"
-          type="text"
-          placeholder=""
-        />
-        <p class="helper-text">多個標籤可用「逗號」或「空白」分開，重複的標籤會自動合併。</p>
-
-        <!-- 常用標籤快選 -->
-        <div class="quick-tags-wrap">
-          <div class="quick-tags-label">常用標籤快選（點一下加入或移除）：</div>
-          <div id="quickTagPool" class="tag-cloud"></div>
+        <div class="stat-box">
+          <span id="statTags" class="stat-value">0</span>
+          <span class="stat-name">標籤總數</span>
         </div>
-
-        <button type="submit" class="btn-primary">儲存這段文字</button>
-      </form>
-      <div id="statusMessage" class="status-message" role="status" hidden></div>
-    </section>
-
-    <!-- 檢視分頁切換 -->
-    <nav class="tabs" role="tablist" aria-label="筆記分類檢視">
-      <button id="tabActive" type="button" role="tab" class="tab-btn active" aria-selected="true">
-        使用中 (<span id="tabActiveCount">0</span>)
-      </button>
-      <button id="tabArchive" type="button" role="tab" class="tab-btn" aria-selected="false">
-        封存區 (<span id="tabArchiveCount">0</span>)
-      </button>
-      <button id="tabTrash" type="button" role="tab" class="tab-btn" aria-selected="false">
-        垃圾桶 (<span id="tabTrashCount">0</span>)
-      </button>
-    </nav>
-
-    <!-- 查詢與篩選區塊 -->
-    <section id="filterCard" class="card" aria-label="查詢標籤">
-      <div class="card-header-row">
-        <h2 class="card-title">用標籤查詢與篩選</h2>
-        <button id="clearFiltersBtn" type="button" class="btn-link" hidden>清除全部條件</button>
-      </div>
-
-      <label for="searchInput">包含的標籤（可用逗號或空白分隔）</label>
-      <div class="search-row">
-        <input
-          id="searchInput"
-          type="text"
-          placeholder="輸入要找的標籤（電腦可按 / 快速跳到這裡）"
-        />
-      </div>
-
-      <div class="filter-switches">
-        <div class="segmented" role="group" aria-label="多標籤比對方式">
-          <button id="matchAnyBtn" type="button" class="seg-btn active" aria-pressed="true">符合任一</button>
-          <button id="matchAllBtn" type="button" class="seg-btn" aria-pressed="false">同時符合全部</button>
+        <div class="stat-box">
+          <span id="statUntagged" class="stat-value">0</span>
+          <span class="stat-name">未加標籤</span>
         </div>
+        <div class="stat-box">
+          <span id="statArchived" class="stat-value">0</span>
+          <span class="stat-name">封存中</span>
+        </div>
+        <div class="stat-box">
+          <span id="statTrash" class="stat-value">0</span>
+          <span class="stat-name">垃圾桶</span>
+        </div>
+      </section>
 
-        <button id="untaggedBtn" type="button" class="toggle-pill" aria-pressed="false">
-          只看未加標籤
+      <!-- 新增筆記區塊 -->
+      <section class="card" aria-label="新增筆記">
+        <div class="card-header-row">
+          <h2 class="card-title">新增文字與標籤</h2>
+          <div class="draft-bar">
+            <span id="draftStatus" hidden></span>
+            <button id="clearDraftBtn" type="button" class="btn-link" hidden>清空草稿</button>
+          </div>
+        </div>
+        <form id="noteForm">
+          <label for="titleInput">標題（選填）</label>
+          <input
+            id="titleInput"
+            type="text"
+            placeholder="可留空"
+          />
+
+          <label for="noteInput">文字內容</label>
+          <textarea
+            id="noteInput"
+            placeholder="在這裡貼上或輸入想儲存的文字（打字會自動暫存草稿；電腦可按 Ctrl + Enter 儲存）"
+          ></textarea>
+
+          <label for="tagInput">標籤（可填多個）</label>
+          <input
+            id="tagInput"
+            type="text"
+            placeholder=""
+          />
+          <p class="helper-text">多個標籤可用「逗號」或「空白」分開，重複的標籤會自動合併。</p>
+
+          <!-- 常用標籤快選 -->
+          <div class="quick-tags-wrap">
+            <div class="quick-tags-label">常用標籤快選（點一下加入或移除）：</div>
+            <div id="quickTagPool" class="tag-cloud"></div>
+          </div>
+
+          <button id="submitNoteBtn" type="submit" class="btn-primary">儲存這段文字</button>
+        </form>
+        <div id="statusMessage" class="status-message" role="status" hidden></div>
+      </section>
+
+      <!-- 檢視分頁切換 -->
+      <nav class="tabs" role="tablist" aria-label="筆記分類檢視">
+        <button id="tabActive" type="button" role="tab" class="tab-btn active" aria-selected="true">
+          使用中 (<span id="tabActiveCount">0</span>)
         </button>
-      </div>
-
-      <label for="excludeInput">排除的標籤（含以下任一標籤就不顯示）</label>
-      <div class="search-row">
-        <input
-          id="excludeInput"
-          type="text"
-          placeholder="排除優先於包含"
-        />
-      </div>
-
-      <div id="activeFiltersBar" class="active-filters-bar" hidden></div>
-
-      <div class="tag-cloud-header">
-        <span class="tag-cloud-title">點擊下方標籤按鈕的動作：</span>
-        <div class="segmented" role="group" aria-label="標籤按鈕點選模式">
-          <button id="clickModeIncludeBtn" type="button" class="seg-btn active" aria-pressed="true">加入查詢</button>
-          <button id="clickModeExcludeBtn" type="button" class="seg-btn" aria-pressed="false">改為排除</button>
-        </div>
-      </div>
-
-      <div class="tag-tools-row">
-        <input
-          id="tagFilterInput"
-          type="text"
-          placeholder="搜尋下方標籤名稱..."
-          aria-label="搜尋下方標籤名稱"
-        />
-        <select id="tagSortSelect" aria-label="標籤排序方式">
-          <option value="count">依使用次數（高到低）</option>
-          <option value="alpha">依名稱順序</option>
-        </select>
-      </div>
-
-      <div id="tagCloud" class="tag-cloud"></div>
-    </section>
-
-    <!-- 垃圾桶管理列 -->
-    <div id="trashToolbar" class="trash-toolbar" hidden>
-      <span>刪除的筆記會暫存在這裡，可按「復原」救回，或永久刪除釋放空間。</span>
-      <button id="emptyTrashBtn" type="button" class="btn-danger">清空垃圾桶</button>
-    </div>
-
-    <!-- 筆記顯示區塊 -->
-    <section aria-label="筆記列表">
-      <p id="resultCount" class="result-count"></p>
-      <div id="noteList" class="note-list"></div>
-    </section>
-
-    <!-- 工具區 1：標籤全域改名／合併／刪除 -->
-    <details class="tool-panel">
-      <summary>標籤管理（全域改名／合併／刪除）</summary>
-      <div class="tool-body">
-        <p class="helper-text-tight" style="margin-top:0; margin-bottom:10px;">
-          會一次套用至所有「使用中」與「封存區」的筆記，修改前會自動拍一份快照留存。
-        </p>
-
-        <label for="globalTagSelect">1. 選擇要管理的標籤</label>
-        <select id="globalTagSelect"></select>
-
-        <label for="globalTagNewInput">2. 新標籤名稱（改名或合併用）</label>
-        <input
-          id="globalTagNewInput"
-          type="text"
-          placeholder="輸入新名稱；若輸入已存在的標籤名稱，會自動合併"
-        />
-
-        <div class="tool-actions-row">
-          <button id="renameTagBtn" type="button" class="btn-secondary">改名／合併標籤</button>
-          <button id="deleteTagBtn" type="button" class="btn-danger">刪除這個標籤</button>
-        </div>
-
-        <div id="globalTagStatus" class="status-message" role="status" hidden></div>
-      </div>
-    </details>
-
-    <!-- 工具區 2：雙層防丟、備份提醒設定、自動快照與匯出／匯入 -->
-    <details id="backupPanel" class="tool-panel">
-      <summary>防丟保險與備份（提醒設定／自動快照／匯出／匯入）</summary>
-      <div class="tool-body">
-        <p class="helper-text-tight" style="margin-top:0; margin-bottom:10px;">
-          程式已自動啟用「草稿即時暫存＋雙層本機備份＋離線開啟」。但因為 iPhone／iPad 長時間沒開網頁 App 時系統仍可能清掉網站暫存，定期下載 JSON 備份檔最安心（第三階段會再加上雲端自動同步）。
-        </p>
-
-        <button id="exportBtn" type="button" class="btn-primary" style="margin-bottom:8px;">
-          匯出全部筆記（下載 .json 備份檔）
+        <button id="tabArchive" type="button" role="tab" class="tab-btn" aria-selected="false">
+          封存區 (<span id="tabArchiveCount">0</span>)
         </button>
-        <p id="lastExportInfo" class="muted" style="margin:0 0 12px 0;"></p>
+        <button id="tabTrash" type="button" role="tab" class="tab-btn" aria-selected="false">
+          垃圾桶 (<span id="tabTrashCount">0</span>)
+        </button>
+      </nav>
 
-        <!-- 備份提醒設定區 -->
-        <div class="sub-section">
-          <h3 class="sub-section-title">備份提醒設定</h3>
-          <p id="reminderStatusSummary" class="muted" style="margin:0 0 8px 0;"></p>
-          <div class="reminder-settings-grid">
-            <div>
-              <label for="reminderDaysSelect">超過幾天沒備份就提醒</label>
-              <select id="reminderDaysSelect">
-                <option value="0">關閉天數提醒</option>
-                <option value="3">每 3 天</option>
-                <option value="7">每 7 天（推薦）</option>
-                <option value="14">每 14 天</option>
-                <option value="30">每 30 天</option>
-              </select>
-            </div>
-            <div>
-              <label for="reminderChangesSelect">累積幾次新增／修改就提醒</label>
-              <select id="reminderChangesSelect">
-                <option value="0">關閉次數提醒</option>
-                <option value="3">每 3 次</option>
-                <option value="5">每 5 次（推薦）</option>
-                <option value="10">每 10 次</option>
-                <option value="20">每 20 次</option>
-              </select>
-            </div>
-          </div>
-          <div class="tool-actions-row">
-            <button id="previewReminderBtn" type="button" class="btn-secondary">預覽提醒橫幅</button>
-            <button id="clearSnoozeBtn" type="button" class="btn-secondary" hidden>取消「稍後提醒」</button>
-          </div>
+      <!-- 查詢與篩選區塊 -->
+      <section id="filterCard" class="card" aria-label="查詢標籤">
+        <div class="card-header-row">
+          <h2 class="card-title">用標籤查詢與篩選</h2>
+          <button id="clearFiltersBtn" type="button" class="btn-link" hidden>清除全部條件</button>
         </div>
 
-        <div class="sub-section">
-          <h3 class="sub-section-title">匯入備份檔</h3>
-          <label style="margin-bottom:4px;">匯入方式</label>
-          <div class="radio-row">
-            <label class="radio-option">
-              <input id="importModeMerge" type="radio" name="importMode" value="merge" checked />
-              合併匯入（推薦，相同筆記保留較新修改）
-            </label>
-            <label class="radio-option">
-              <input id="importModeOverwrite" type="radio" name="importMode" value="overwrite" />
-              完全覆蓋目前全部資料（覆蓋前會自動留快照）
-            </label>
-          </div>
-
-          <div class="tool-actions-row">
-            <label for="importFileInput" class="file-label">選擇備份檔（.json）並匯入</label>
-            <input id="importFileInput" class="file-input-hidden" type="file" accept=".json,application/json" />
-          </div>
-
-          <div id="backupStatus" class="status-message" role="status" hidden></div>
+        <label for="searchInput">包含的標籤（可用逗號或空白分隔）</label>
+        <div class="search-row">
+          <input
+            id="searchInput"
+            type="text"
+            placeholder="輸入要找的標籤（電腦可按 / 快速跳到這裡）"
+          />
         </div>
 
-        <!-- 本機持久保存權限申請 -->
-        <div class="sub-section">
-          <h3 class="sub-section-title">加強本機防清除保護</h3>
-          <p id="persistStatusText" class="muted" style="margin:0 0 8px 0;">正在檢查瀏覽器保存權限…</p>
-          <button id="requestPersistBtn" type="button" class="btn-secondary" hidden>
-            向瀏覽器申請「優先保留資料」
+        <div class="filter-switches">
+          <div class="segmented" role="group" aria-label="多標籤比對方式">
+            <button id="matchAnyBtn" type="button" class="seg-btn active" aria-pressed="true">符合任一</button>
+            <button id="matchAllBtn" type="button" class="seg-btn" aria-pressed="false">同時符合全部</button>
+          </div>
+
+          <button id="untaggedBtn" type="button" class="toggle-pill" aria-pressed="false">
+            只看未加標籤
           </button>
         </div>
 
-        <!-- 本機自動歷史快照（IndexedDB） -->
-        <div class="sub-section">
-          <h3 class="sub-section-title">本機自動歷史快照（最多保留最近 10 份）</h3>
-          <p class="helper-text-tight" style="margin-top:0;">
-            即使平常忘了手動存檔或匯出，系統在刪除、覆蓋匯入與改標籤前也會先存下歷史快照。
-          </p>
-          <div id="snapshotList" class="snapshot-list"></div>
+        <label for="excludeInput">排除的標籤（含以下任一標籤就不顯示）</label>
+        <div class="search-row">
+          <input
+            id="excludeInput"
+            type="text"
+            placeholder="排除優先於包含"
+          />
         </div>
-      </div>
-    </details>
 
-    <!-- 工具區 3：電腦鍵盤快捷鍵說明 -->
-    <details class="tool-panel">
-      <summary>電腦鍵盤快捷鍵說明</summary>
-      <div class="tool-body">
-        <ul class="shortcut-list">
-          <li><kbd>Ctrl</kbd> + <kbd>Enter</kbd>（Mac 為 <kbd>⌘</kbd> + <kbd>Enter</kbd>）：在新增區直接儲存筆記；在編輯卡片中直接儲存修改。</li>
-          <li><kbd>/</kbd>（斜線鍵）：不在打字狀態下，快速跳到「包含的標籤」查詢框。</li>
-          <li><kbd>Esc</kbd>：取消目前的編輯（有未存修改會先確認），或在搜尋框中清空文字／取消輸入焦點。</li>
-        </ul>
+        <div id="activeFiltersBar" class="active-filters-bar" hidden></div>
+
+        <div class="tag-cloud-header">
+          <span class="tag-cloud-title">點擊下方標籤按鈕的動作：</span>
+          <div class="segmented" role="group" aria-label="標籤按鈕點選模式">
+            <button id="clickModeIncludeBtn" type="button" class="seg-btn active" aria-pressed="true">加入查詢</button>
+            <button id="clickModeExcludeBtn" type="button" class="seg-btn" aria-pressed="false">改為排除</button>
+          </div>
+        </div>
+
+        <div class="tag-tools-row">
+          <input
+            id="tagFilterInput"
+            type="text"
+            placeholder="搜尋下方標籤名稱..."
+            aria-label="搜尋下方標籤名稱"
+          />
+          <select id="tagSortSelect" aria-label="標籤排序方式">
+            <option value="count">依使用次數（高到低）</option>
+            <option value="alpha">依名稱順序</option>
+          </select>
+        </div>
+
+        <div id="tagCloud" class="tag-cloud"></div>
+      </section>
+
+      <!-- 垃圾桶管理列 -->
+      <div id="trashToolbar" class="trash-toolbar" hidden>
+        <span>刪除的筆記會暫存在這裡，可按「復原」救回，或永久刪除釋放空間。</span>
+        <button id="emptyTrashBtn" type="button" class="btn-danger">清空垃圾桶</button>
       </div>
-    </details>
+
+      <!-- 筆記顯示區塊 -->
+      <section aria-label="筆記列表">
+        <p id="resultCount" class="result-count"></p>
+        <div id="noteList" class="note-list"></div>
+      </section>
+
+      <!-- 工具區 1：標籤全域改名／合併／刪除 -->
+      <details class="tool-panel">
+        <summary>標籤管理（全域改名／合併／刪除）</summary>
+        <div class="tool-body">
+          <p class="helper-text-tight" style="margin-top:0; margin-bottom:10px;">
+            會一次套用至所有「使用中」與「封存區」的筆記，修改前會自動拍一份快照留存。
+          </p>
+
+          <label for="globalTagSelect">1. 選擇要管理的標籤</label>
+          <select id="globalTagSelect"></select>
+
+          <label for="globalTagNewInput">2. 新標籤名稱（改名或合併用）</label>
+          <input
+            id="globalTagNewInput"
+            type="text"
+            placeholder="輸入新名稱；若輸入已存在的標籤名稱，會自動合併"
+          />
+
+          <div class="tool-actions-row">
+            <button id="renameTagBtn" type="button" class="btn-secondary">改名／合併標籤</button>
+            <button id="deleteTagBtn" type="button" class="btn-danger">刪除這個標籤</button>
+          </div>
+
+          <div id="globalTagStatus" class="status-message" role="status" hidden></div>
+        </div>
+      </details>
+
+      <!-- 工具區 2：防丟保險、備份提醒設定、自動快照與匯出／匯入 -->
+      <details id="backupPanel" class="tool-panel">
+        <summary>防丟保險與備份（提醒設定／自動快照／匯出／匯入）</summary>
+        <div class="tool-body">
+          <p class="helper-text-tight" style="margin-top:0; margin-bottom:10px;">
+            現在已接上雲端即時同步與離線暫存。不過定期下載一份 JSON 備份檔留底，遇到誤刪或 iPhone／iPad 長時間未開網頁 App 清掉快取時仍多一層保險。
+          </p>
+
+          <button id="exportBtn" type="button" class="btn-primary" style="margin-bottom:8px;">
+            匯出全部筆記（下載 .json 備份檔）
+          </button>
+          <p id="lastExportInfo" class="muted" style="margin:0 0 12px 0;"></p>
+
+          <!-- 備份提醒設定區 -->
+          <div class="sub-section">
+            <h3 class="sub-section-title">備份提醒設定</h3>
+            <p id="reminderStatusSummary" class="muted" style="margin:0 0 8px 0;"></p>
+            <div class="reminder-settings-grid">
+              <div>
+                <label for="reminderDaysSelect">超過幾天沒備份就提醒</label>
+                <select id="reminderDaysSelect">
+                  <option value="0">關閉天數提醒</option>
+                  <option value="3">每 3 天</option>
+                  <option value="7">每 7 天（推薦）</option>
+                  <option value="14">每 14 天</option>
+                  <option value="30">每 30 天</option>
+                </select>
+              </div>
+              <div>
+                <label for="reminderChangesSelect">累積幾次新增／修改就提醒</label>
+                <select id="reminderChangesSelect">
+                  <option value="0">關閉次數提醒</option>
+                  <option value="3">每 3 次</option>
+                  <option value="5">每 5 次（推薦）</option>
+                  <option value="10">每 10 次</option>
+                  <option value="20">每 20 次</option>
+                </select>
+              </div>
+            </div>
+            <div class="tool-actions-row">
+              <button id="previewReminderBtn" type="button" class="btn-secondary">預覽提醒橫幅</button>
+              <button id="clearSnoozeBtn" type="button" class="btn-secondary" hidden>取消「稍後提醒」</button>
+            </div>
+          </div>
+
+          <div class="sub-section">
+            <h3 class="sub-section-title">匯入備份檔</h3>
+            <label style="margin-bottom:4px;">匯入方式</label>
+            <div class="radio-row">
+              <label class="radio-option">
+                <input id="importModeMerge" type="radio" name="importMode" value="merge" checked />
+                合併匯入（推薦，相同筆記保留較新修改）
+              </label>
+              <label class="radio-option">
+                <input id="importModeOverwrite" type="radio" name="importMode" value="overwrite" />
+                完全覆蓋目前帳號的全部資料（覆蓋前會自動留快照）
+              </label>
+            </div>
+
+            <div class="tool-actions-row">
+              <label for="importFileInput" class="file-label">選擇備份檔（.json）並匯入</label>
+              <input id="importFileInput" class="file-input-hidden" type="file" accept=".json,application/json" />
+            </div>
+
+            <div id="backupStatus" class="status-message" role="status" hidden></div>
+          </div>
+
+          <!-- 本機持久保存權限申請 -->
+          <div class="sub-section">
+            <h3 class="sub-section-title">加強本機防清除保護</h3>
+            <p id="persistStatusText" class="muted" style="margin:0 0 8px 0;">正在檢查瀏覽器保存權限…</p>
+            <button id="requestPersistBtn" type="button" class="btn-secondary" hidden>
+              向瀏覽器申請「優先保留資料」
+            </button>
+          </div>
+
+          <!-- 本機自動歷史快照（依帳號隔離保存在本機 IndexedDB） -->
+          <div class="sub-section">
+            <h3 class="sub-section-title">本機自動歷史快照（目前帳號最多保留最近 10 份）</h3>
+            <p class="helper-text-tight" style="margin-top:0;">
+              刪除、覆蓋匯入與改標籤前會自動存一份本機快照（快照只存這台裝置、不會同步到雲端）。
+            </p>
+            <div id="snapshotList" class="snapshot-list"></div>
+          </div>
+        </div>
+      </details>
+
+      <!-- 工具區 3：電腦鍵盤快捷鍵說明 -->
+      <details class="tool-panel">
+        <summary>電腦鍵盤快捷鍵說明</summary>
+        <div class="tool-body">
+          <ul class="shortcut-list">
+            <li><kbd>Ctrl</kbd> + <kbd>Enter</kbd>（Mac 為 <kbd>⌘</kbd> + <kbd>Enter</kbd>）：在新增區直接儲存筆記；在編輯卡片中直接儲存修改。</li>
+            <li><kbd>/</kbd>（斜線鍵）：不在打字狀態下，快速跳到「包含的標籤」查詢框。</li>
+            <li><kbd>Esc</kbd>：取消目前的編輯（有未存修改會先確認），或在搜尋框中清空文字／取消輸入焦點。</li>
+          </ul>
+        </div>
+      </details>
+    </div>
   </main>
 
   <!-- 底部即時復原提示列（避開 iPhone 底部橫條） -->
@@ -1502,21 +1667,33 @@
     </div>
   </div>
 
+  <!-- 載入放在本機 vendor/ 的 Dexie 與 Dexie Cloud 套件（先載入本體，再載入雲端外掛） -->
+  <script src="./vendor/dexie.min.js"></script>
+  <script src="./vendor/dexie-cloud-addon.min.js"></script>
+
   <script>
     "use strict";
 
-    // localStorage 儲存鍵名：維持原有鍵名，確保先前存的測試筆記與設定直接保留
-    const STORAGE_KEY = "tagged_notes_v1";
-    const STORAGE_META_KEY = "tagged_notes_meta_v1";
-    const DRAFT_KEY = "tagged_notes_draft_v1";
-    const EDIT_DRAFT_KEY = "tagged_notes_edit_draft_v1";
-    const PREFS_KEY = "tagged_notes_prefs_v1";
+    // =========================================================================
+    // 【唯一需要手動填入的地方】
+    // 請把下面引號裡的網址，換成你本機 D:\dexie-admin-temp\dexie-cloud.json 裡的新資料庫網址
+    // （結尾不要加斜線 /；這裡只放公開的資料庫網址，絕不能放 dexie-cloud.key 或 ClientSecret！）
+    // =========================================================================
+    const DEXIE_CLOUD_DATABASE_URL = "https://znsfp0kmb.dexie.cloud";
 
-    // IndexedDB（瀏覽器大倉庫）設定：用來做雙層鏡像備份與最近 10 份自動歷史快照
-    const IDB_NAME = "multi_tag_notes_db_v1";
-    const IDB_VERSION = 1;
-    const IDB_BACKUP_STORE = "backup";
-    const IDB_SNAPSHOT_STORE = "snapshots";
+    // 雲端同步資料庫名稱（與舊版純本機快照庫分開，避免互相覆蓋）
+    const CLOUD_DB_NAME = "multi_tag_notes_cloud_v1";
+
+    // 本機介面偏好設定鍵名（字體大小、比對方式、標籤排序與備份提醒設定）
+    const PREFS_KEY = "tagged_notes_prefs_v1";
+    // 草稿改為「每個登入帳號各自一個鍵名」，避免共用瀏覽器切換帳號時互相看到
+    const DRAFT_KEY_PREFIX = "tagged_notes_draft_v3_";
+    const EDIT_DRAFT_KEY_PREFIX = "tagged_notes_edit_draft_v3_";
+
+    // 本機自動歷史快照 IndexedDB（每份快照都會標記 userId，只顯示目前帳號的快照）
+    const SNAPSHOT_IDB_NAME = "multi_tag_notes_snapshots_v1";
+    const SNAPSHOT_IDB_VERSION = 1;
+    const SNAPSHOT_STORE = "snapshots";
     const MAX_SNAPSHOTS = 10;
     const AUTO_SNAPSHOT_INTERVAL_MS = 60 * 1000;
 
@@ -1530,14 +1707,44 @@
     const COLLAPSE_CHAR_LIMIT = 220;
     const COLLAPSE_LINE_LIMIT = 6;
 
+    // 常見雲端登入／OTP 錯誤代碼轉繁體中文提示
+    const ALERT_CODE_MESSAGES = {
+      OTP_SENT: "驗證碼已寄出！請到信箱收信（也請檢查垃圾郵件匣），再輸入下方驗證碼。",
+      INVALID_OTP: "驗證碼不正確或已過期，請重新核對信件內容，或按取消後重新寄送。",
+      INVALID_EMAIL: "Email 格式不正確，請重新輸入有效的信箱。",
+      USER_NOT_REGISTERED: "這個信箱尚未註冊或未列入資料庫允許名單。",
+      USER_NOT_ACCEPTED: "目前的資料庫設定不允許這個帳號登入。",
+      LICENSE_LIMIT_REACHED: "已超過這個雲端資料庫方案的使用人數上限。",
+      NO_SEATS_AVAILABLE: "目前已沒有可用的使用者名額。",
+      USER_DEACTIVATED: "這個帳號目前已被停用。",
+      LOGOUT_CONFIRMATION: "尚有未同步到雲端的本機修改。若現在登出，這些未同步的內容可能會遺失，確定要登出嗎？",
+      WEBHOOK_ERROR: "雲端驗證服務發生異常，請稍後再試。"
+    };
+
     // 取得畫面上的主要元件
     const fontSmallBtn = document.getElementById("fontSmallBtn");
     const fontMediumBtn = document.getElementById("fontMediumBtn");
     const fontLargeBtn = document.getElementById("fontLargeBtn");
     const fontFeedback = document.getElementById("fontFeedback");
-    const saveStateBadge = document.getElementById("saveStateBadge");
+    const syncStateBadge = document.getElementById("syncStateBadge");
     const pwaStatusBadge = document.getElementById("pwaStatusBadge");
     const fileProtocolWarn = document.getElementById("fileProtocolWarn");
+    const cloudConfigWarn = document.getElementById("cloudConfigWarn");
+
+    const accountBar = document.getElementById("accountBar");
+    const accountEmailLabel = document.getElementById("accountEmailLabel");
+    const manualSyncBtn = document.getElementById("manualSyncBtn");
+    const logoutBtn = document.getElementById("logoutBtn");
+
+    const authCard = document.getElementById("authCard");
+    const authTitle = document.getElementById("authTitle");
+    const authDesc = document.getElementById("authDesc");
+    const authAlerts = document.getElementById("authAlerts");
+    const authContent = document.getElementById("authContent");
+    const authStatusMessage = document.getElementById("authStatusMessage");
+    const authFootnote = document.getElementById("authFootnote");
+
+    const appWorkspace = document.getElementById("appWorkspace");
 
     const backupReminderBanner = document.getElementById("backupReminderBanner");
     const reminderTitle = document.getElementById("reminderTitle");
@@ -1556,6 +1763,7 @@
     const titleInput = document.getElementById("titleInput");
     const noteInput = document.getElementById("noteInput");
     const tagInput = document.getElementById("tagInput");
+    const submitNoteBtn = document.getElementById("submitNoteBtn");
     const quickTagPool = document.getElementById("quickTagPool");
     const draftStatus = document.getElementById("draftStatus");
     const clearDraftBtn = document.getElementById("clearDraftBtn");
@@ -1614,18 +1822,33 @@
     const undoBtn = document.getElementById("undoBtn");
     const undoCloseBtn = document.getElementById("undoCloseBtn");
 
-    // 狀態變數
+    // 雲端與登入狀態變數
+    let db = null;
+    let cloudReady = false;
+    let isLoggedIn = false;
+    let isAuthLoading = true;
+    let currentUserId = null;
+    let currentUserEmail = "";
+    let currentUserInteraction = undefined;
+    let latestSyncState = null;
+    let notesLiveSub = null;
+    let isWritingNote = false;
+    let isSendingLogin = false;
+
+    // 介面狀態變數
     let activeTab = "active";
     let tagClickMode = "include";
     let untaggedOnly = false;
     const expandedNoteIds = new Set();
 
     let statusTimer = null;
+    let authStatusTimer = null;
     let globalTagStatusTimer = null;
     let backupStatusTimer = null;
     let fontFeedbackTimer = null;
     let undoTimer = null;
     let lastDeletedNoteId = null;
+    let lastDeletedOwnerId = null;
     let lastAutoSnapshotMs = 0;
     let isPreviewingReminder = false;
 
@@ -1633,9 +1856,9 @@
     let swRegistered = false;
     let swUpdateReady = false;
 
-    // IndexedDB 連線快取
-    let idbReadyPromise = null;
-    let idbAvailable = false;
+    // 本機快照 IndexedDB 連線快取
+    let snapshotDbPromise = null;
+    let snapshotDbAvailable = false;
 
     // 編輯草稿狀態
     let editingNoteId = null;
@@ -1644,9 +1867,9 @@
     let editingTags = [];
     let editingTagInput = "";
 
-    // 介面偏好與筆記資料
+    // 介面偏好與當前登入帳號的筆記清單（登入前一律保持空陣列）
     let prefs = loadPrefs();
-    let notes = loadNotesFromLocal();
+    let notes = [];
 
     function isImeComposing(event) {
       return event.isComposing || event.keyCode === 229;
@@ -1694,12 +1917,124 @@
       }
     }
 
-    function updateSaveBadge(text, isWarn) {
-      saveStateBadge.textContent = text;
-      saveStateBadge.className = isWarn ? "save-badge warn" : "save-badge";
+    function getDraftKey() {
+      return currentUserId ? DRAFT_KEY_PREFIX + currentUserId : null;
     }
 
-    // 更新離線快取／連線狀態標籤（一律使用 textContent 安全寫入）
+    function getEditDraftKey() {
+      return currentUserId ? EDIT_DRAFT_KEY_PREFIX + currentUserId : null;
+    }
+
+    // 檢查使用者是否已把佔位網址換成真實的 https:// 資料庫網址
+    function isDatabaseUrlConfigured(rawUrl) {
+      if (typeof rawUrl !== "string") return false;
+      const trimmed = rawUrl.trim().replace(/\/+$/, "");
+      if (!trimmed.startsWith("https://")) return false;
+      if (trimmed.includes("請換成") || /\s/.test(trimmed)) return false;
+      try {
+        const parsed = new URL(trimmed);
+        return parsed.protocol === "https:" && Boolean(parsed.hostname);
+      } catch {
+        return false;
+      }
+    }
+
+    // 依 UMD 常見全域匯出名稱尋找 dexie-cloud-addon 外掛函式
+    function resolveDexieCloudAddon() {
+      const candidates = [
+        window.DexieCloud,
+        window.dexieCloud,
+        window.dexieCloudAddon,
+        window.DexieCloudAddon
+      ];
+      for (const candidate of candidates) {
+        if (typeof candidate === "function") return candidate;
+        if (candidate && typeof candidate.default === "function") return candidate.default;
+        if (candidate && typeof candidate.dexieCloud === "function") return candidate.dexieCloud;
+      }
+      return null;
+    }
+
+    function showCloudConfigError(message) {
+      cloudConfigWarn.textContent = message;
+      cloudConfigWarn.hidden = false;
+    }
+
+    // 更新頂部雲端同步狀態膠囊（一律使用 textContent 安全寫入）
+    function updateSyncBadge(text, variant) {
+      syncStateBadge.textContent = text;
+      if (variant === "warn") {
+        syncStateBadge.className = "save-badge warn";
+      } else if (variant === "error") {
+        syncStateBadge.className = "save-badge error";
+      } else if (variant === "info") {
+        syncStateBadge.className = "save-badge info";
+      } else {
+        syncStateBadge.className = "save-badge";
+      }
+    }
+
+    function renderSyncBadge(state) {
+      if (state !== undefined) {
+        latestSyncState = state;
+      }
+      if (!cloudReady) {
+        updateSyncBadge("雲端尚未設定或套件未載入", "warn");
+        return;
+      }
+      if (isAuthLoading) {
+        updateSyncBadge("正在確認登入狀態…", "info");
+        return;
+      }
+      if (!isLoggedIn) {
+        updateSyncBadge("尚未登入（登入後啟用同步）", "info");
+        return;
+      }
+      if (!navigator.onLine) {
+        updateSyncBadge("離線暫存中（連網後自動同步）", "warn");
+        return;
+      }
+      const s = latestSyncState;
+      if (!s) {
+        updateSyncBadge("雲端連線準備中…", "info");
+        return;
+      }
+      if (s.license === "expired" || s.license === "deactivated") {
+        updateSyncBadge("雲端授權異常，請檢查後台", "error");
+        return;
+      }
+      if (s.phase === "error" || s.status === "error") {
+        updateSyncBadge("同步發生異常（暫存本機）", "error");
+        return;
+      }
+      if (s.phase === "offline" || s.status === "offline") {
+        updateSyncBadge("離線暫存中（連網後自動同步）", "warn");
+        return;
+      }
+      if (s.phase === "pushing") {
+        updateSyncBadge("正在上傳筆記到雲端…", "info");
+        return;
+      }
+      if (s.phase === "pulling") {
+        updateSyncBadge("正在從雲端下載更新…", "info");
+        return;
+      }
+      if (s.phase === "in-sync") {
+        updateSyncBadge("已與雲端同步（" + formatClock(new Date()) + "）", "ok");
+        return;
+      }
+      if (s.status === "connecting") {
+        updateSyncBadge("正在連線雲端…", "info");
+        return;
+      }
+      if (s.phase === "not-in-sync") {
+        updateSyncBadge("等待同步更新…", "info");
+        return;
+      }
+      updateSyncBadge("雲端同步已啟用", "ok");
+    }
+
+    // 更新離線快取／連線狀態標籤
     function updatePwaBadge(text, variant) {
       if (!pwaStatusBadge) return;
       pwaStatusBadge.textContent = text;
@@ -1750,7 +2085,6 @@
 
       const hadController = Boolean(navigator.serviceWorker.controller);
 
-      // 當新版 sw.js 接管畫面時（且不是首次載入），提醒使用者重新整理以確保畫面一致
       navigator.serviceWorker.addEventListener("controllerchange", () => {
         if (hadController) {
           swUpdateReady = true;
@@ -1802,6 +2136,10 @@
       showBanner(statusMessage, text, isError, (t) => { statusTimer = t; }, statusTimer, 5000);
     }
 
+    function showAuthStatus(text, isError) {
+      showBanner(authStatusMessage, text, isError, (t) => { authStatusTimer = t; }, authStatusTimer, 6500);
+    }
+
     function showGlobalTagStatus(text, isError) {
       showBanner(globalTagStatus, text, isError, (t) => { globalTagStatusTimer = t; }, globalTagStatusTimer, 5000);
     }
@@ -1813,6 +2151,7 @@
     function showUndoToast(noteId, message) {
       if (undoTimer) clearTimeout(undoTimer);
       lastDeletedNoteId = noteId;
+      lastDeletedOwnerId = currentUserId;
       undoText.textContent = message;
       undoToast.hidden = false;
 
@@ -1825,6 +2164,7 @@
       if (undoTimer) clearTimeout(undoTimer);
       undoTimer = null;
       lastDeletedNoteId = null;
+      lastDeletedOwnerId = null;
       undoToast.hidden = true;
     }
 
@@ -1853,6 +2193,7 @@
       return mergeUniqueTags([], parts);
     }
 
+    // 將筆記物件轉為乾淨格式（同時移除 owner／realmId，避免匯出或跨帳號匯入時混入舊權限欄位）
     function normalizeNote(item) {
       if (!item || typeof item.text !== "string") return null;
       const now = new Date().toISOString();
@@ -1875,104 +2216,65 @@
       };
     }
 
-    // --- IndexedDB（瀏覽器本機大倉庫）輔助函式 ---
-    function openBackupDB() {
-      if (idbReadyPromise) return idbReadyPromise;
+    // --- 本機自動歷史快照（獨立 IndexedDB，嚴格依 userId 分隔） ---
+    function openSnapshotDB() {
+      if (snapshotDbPromise) return snapshotDbPromise;
 
-      idbReadyPromise = new Promise((resolve) => {
+      snapshotDbPromise = new Promise((resolve) => {
         if (!("indexedDB" in window)) {
           resolve(null);
           return;
         }
         try {
-          const request = window.indexedDB.open(IDB_NAME, IDB_VERSION);
+          const request = window.indexedDB.open(SNAPSHOT_IDB_NAME, SNAPSHOT_IDB_VERSION);
           request.onupgradeneeded = () => {
-            const db = request.result;
-            if (!db.objectStoreNames.contains(IDB_BACKUP_STORE)) {
-              db.createObjectStore(IDB_BACKUP_STORE, { keyPath: "key" });
-            }
-            if (!db.objectStoreNames.contains(IDB_SNAPSHOT_STORE)) {
-              db.createObjectStore(IDB_SNAPSHOT_STORE, { keyPath: "id" });
+            const snapDb = request.result;
+            if (!snapDb.objectStoreNames.contains(SNAPSHOT_STORE)) {
+              snapDb.createObjectStore(SNAPSHOT_STORE, { keyPath: "id" });
             }
           };
           request.onsuccess = () => {
-            idbAvailable = true;
+            snapshotDbAvailable = true;
             resolve(request.result);
           };
           request.onerror = () => {
-            console.warn("IndexedDB 開啟失敗：", request.error);
+            console.warn("快照資料庫開啟失敗：", request.error);
             resolve(null);
           };
           request.onblocked = () => {
-            console.warn("IndexedDB 被其他分頁暫時鎖住");
+            console.warn("快照資料庫被其他分頁暫時鎖住");
             resolve(null);
           };
         } catch (err) {
-          console.warn("IndexedDB 例外：", err);
+          console.warn("快照資料庫例外：", err);
           resolve(null);
         }
       });
 
-      return idbReadyPromise;
-    }
-
-    async function readLatestFromIDB() {
-      const db = await openBackupDB();
-      if (!db) return null;
-
-      return new Promise((resolve) => {
-        try {
-          const tx = db.transaction(IDB_BACKUP_STORE, "readonly");
-          const store = tx.objectStore(IDB_BACKUP_STORE);
-          const req = store.get("latest_notes");
-          req.onsuccess = () => resolve(req.result || null);
-          req.onerror = () => resolve(null);
-        } catch {
-          resolve(null);
-        }
-      });
-    }
-
-    async function writeLatestToIDB(data, savedAtIso) {
-      const db = await openBackupDB();
-      if (!db) return false;
-
-      return new Promise((resolve) => {
-        try {
-          const tx = db.transaction(IDB_BACKUP_STORE, "readwrite");
-          const store = tx.objectStore(IDB_BACKUP_STORE);
-          store.put({
-            key: "latest_notes",
-            notes: data,
-            updatedAt: savedAtIso,
-            count: data.length
-          });
-          tx.oncomplete = () => resolve(true);
-          tx.onerror = () => resolve(false);
-        } catch {
-          resolve(false);
-        }
-      });
+      return snapshotDbPromise;
     }
 
     async function createSnapshot(dataSnapshot, reasonLabel) {
-      if (!Array.isArray(dataSnapshot)) return false;
-      const db = await openBackupDB();
-      if (!db) return false;
+      if (!currentUserId || !Array.isArray(dataSnapshot)) return false;
+      const snapDb = await openSnapshotDB();
+      if (!snapDb) return false;
 
+      const ownerId = currentUserId;
+      const cleanNotes = dataSnapshot.map(normalizeNote).filter(Boolean);
       const snapshotId = "snap_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6);
       const record = {
         id: snapshotId,
+        userId: ownerId,
         createdAt: new Date().toISOString(),
         reason: reasonLabel || "自動快照",
-        count: dataSnapshot.length,
-        notes: dataSnapshot
+        count: cleanNotes.length,
+        notes: cleanNotes
       };
 
       const saved = await new Promise((resolve) => {
         try {
-          const tx = db.transaction(IDB_SNAPSHOT_STORE, "readwrite");
-          const store = tx.objectStore(IDB_SNAPSHOT_STORE);
+          const tx = snapDb.transaction(SNAPSHOT_STORE, "readwrite");
+          const store = tx.objectStore(SNAPSHOT_STORE);
           store.put(record);
           tx.oncomplete = () => resolve(true);
           tx.onerror = () => resolve(false);
@@ -1983,25 +2285,27 @@
 
       if (saved) {
         lastAutoSnapshotMs = Date.now();
-        await pruneSnapshots();
+        await pruneSnapshotsForUser(ownerId);
         await renderSnapshotList();
       }
       return saved;
     }
 
-    async function listSnapshots() {
-      const db = await openBackupDB();
-      if (!db) return [];
+    async function listSnapshotsForUser(userId) {
+      if (!userId) return [];
+      const snapDb = await openSnapshotDB();
+      if (!snapDb) return [];
 
       return new Promise((resolve) => {
         try {
-          const tx = db.transaction(IDB_SNAPSHOT_STORE, "readonly");
-          const store = tx.objectStore(IDB_SNAPSHOT_STORE);
+          const tx = snapDb.transaction(SNAPSHOT_STORE, "readonly");
+          const store = tx.objectStore(SNAPSHOT_STORE);
           const req = store.getAll();
           req.onsuccess = () => {
-            const items = Array.isArray(req.result) ? req.result : [];
-            items.sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt));
-            resolve(items);
+            const all = Array.isArray(req.result) ? req.result : [];
+            const mine = all.filter((item) => item && item.userId === userId);
+            mine.sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt));
+            resolve(mine);
           };
           req.onerror = () => resolve([]);
         } catch {
@@ -2010,17 +2314,17 @@
       });
     }
 
-    async function pruneSnapshots() {
-      const db = await openBackupDB();
-      if (!db) return;
-      const all = await listSnapshots();
-      if (all.length <= MAX_SNAPSHOTS) return;
+    async function pruneSnapshotsForUser(userId) {
+      const snapDb = await openSnapshotDB();
+      if (!snapDb) return;
+      const mine = await listSnapshotsForUser(userId);
+      if (mine.length <= MAX_SNAPSHOTS) return;
 
-      const toDelete = all.slice(MAX_SNAPSHOTS);
+      const toDelete = mine.slice(MAX_SNAPSHOTS);
       return new Promise((resolve) => {
         try {
-          const tx = db.transaction(IDB_SNAPSHOT_STORE, "readwrite");
-          const store = tx.objectStore(IDB_SNAPSHOT_STORE);
+          const tx = snapDb.transaction(SNAPSHOT_STORE, "readwrite");
+          const store = tx.objectStore(SNAPSHOT_STORE);
           for (const item of toDelete) {
             store.delete(item.id);
           }
@@ -2034,13 +2338,15 @@
 
     async function renderSnapshotList() {
       snapshotList.textContent = "";
-      const items = await listSnapshots();
+      if (!isLoggedIn || !currentUserId) return;
+
+      const items = await listSnapshotsForUser(currentUserId);
       if (items.length === 0) {
         const hint = document.createElement("span");
         hint.className = "muted";
-        hint.textContent = idbAvailable
-          ? "目前尚未產生歷史快照，開始新增或修改筆記後會自動建立。"
-          : "目前瀏覽器未開放本機大倉庫（IndexedDB），建議定期按上方匯出 JSON 備份檔。";
+        hint.textContent = snapshotDbAvailable
+          ? "目前這個帳號尚未產生本機歷史快照，開始新增或修改筆記後會自動建立。"
+          : "目前瀏覽器未開放本機大倉庫（IndexedDB），建議定期匯出 JSON 備份檔。";
         snapshotList.appendChild(hint);
         return;
       }
@@ -2067,12 +2373,13 @@
         restoreSnapBtn.className = "btn-secondary";
         restoreSnapBtn.textContent = "還原此快照";
         restoreSnapBtn.addEventListener("click", async () => {
+          if (!db || !isLoggedIn || !currentUserId) return;
           const confirmed = window.confirm(
             "確定要還原到「" +
               formatTime(snap.createdAt) +
               "（" +
               (snap.reason || "自動快照") +
-              "）」嗎？\n\n目前畫面上的資料會先被另存一份快照，不用擔心弄丟。"
+              "）」嗎？\n\n目前畫面上的資料會先被另存一份快照，並同步覆蓋至目前帳號的雲端空間。"
           );
           if (!confirmed) return;
 
@@ -2080,18 +2387,20 @@
             ? snap.notes.map(normalizeNote).filter(Boolean)
             : [];
 
-          await createSnapshot(notes, "還原快照前自動保存");
-          const ok = saveNotes(restored, { skipAutoSnapshot: true });
-          if (ok) {
-            notes = restored;
+          try {
+            await createSnapshot(notes, "還原快照前自動保存");
+            await replaceAllNotesInCloud(restored);
             clearEditDraft();
             resetEditingState();
             hideUndoToast();
+            markDataChanged();
             showBackupStatus(
-              "已成功還原快照！目前共有 " + notes.length + " 筆筆記。",
+              "已成功還原快照並排入雲端同步！目前共有 " + restored.length + " 筆筆記。",
               false
             );
-            render();
+          } catch (err) {
+            console.error("還原快照失敗：", err);
+            showBackupStatus("還原快照失敗，請稍後再試或匯出備份檢查。", true);
           }
         });
 
@@ -2101,80 +2410,32 @@
       }
     }
 
-    // --- localStorage 讀取與雙層寫入 ---
-    function readLocalMeta() {
-      try {
-        const raw = localStorage.getItem(STORAGE_META_KEY);
-        if (!raw) return null;
-        const parsed = JSON.parse(raw);
-        return parsed && typeof parsed.updatedAt === "string" ? parsed : null;
-      } catch {
-        return null;
-      }
-    }
-
-    function loadNotesFromLocal() {
-      try {
-        const raw = localStorage.getItem(STORAGE_KEY);
-        if (!raw) return [];
-        const parsed = JSON.parse(raw);
-        if (!Array.isArray(parsed)) return [];
-        return parsed.map(normalizeNote).filter(Boolean);
-      } catch (err) {
-        console.error("讀取 localStorage 筆記失敗：", err);
-        return [];
-      }
-    }
-
-    // 儲存筆記：雙層寫入 + 更新「備份後累積異動次數」
-    function saveNotes(data, options) {
-      const opts = options || {};
-      const savedAtIso = new Date().toISOString();
-      let localOk = false;
-
-      try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
-        localStorage.setItem(
-          STORAGE_META_KEY,
-          JSON.stringify({ updatedAt: savedAtIso, count: data.length })
-        );
-        localOk = true;
-      } catch (err) {
-        console.error("寫入 localStorage 失敗：", err);
-      }
-
-      // 只要有一層寫入成功，而且這不是純系統復原，就累積 1 次異動提醒計數
-      if ((localOk || idbAvailable) && !opts.skipChangeCount) {
-        const currentCount =
-          typeof prefs.changesSinceExport === "number" ? prefs.changesSinceExport : 0;
-        prefs.changesSinceExport = currentCount + 1;
-        savePrefs();
-      }
-
-      // 同時背景鏡像寫入 IndexedDB
-      writeLatestToIDB(data, savedAtIso).then((idbOk) => {
-        const clock = formatClock(new Date());
-        if (localOk && idbOk) {
-          updateSaveBadge("雙層自動保存成功（" + clock + "）", false);
-        } else if (localOk) {
-          updateSaveBadge("已保存至本機小抽屜（" + clock + "）", false);
-        } else if (idbOk) {
-          updateSaveBadge("小抽屜已滿，已改存本機大倉庫（建議匯出備份）", true);
-        } else {
-          updateSaveBadge("本機寫入失敗，請立刻匯出備份檔", true);
+    // --- 雲端資料庫批次替換（使用交易保護，確保不殘留一半資料） ---
+    async function replaceAllNotesInCloud(cleanNotes) {
+      await db.transaction("rw", db.notes, async () => {
+        const existing = await db.notes.toArray();
+        if (existing.length > 0) {
+          await db.notes.bulkDelete(existing.map((item) => item.id));
+        }
+        if (cleanNotes.length > 0) {
+          await db.notes.bulkPut(cleanNotes);
         }
       });
+    }
 
-      const nowMs = Date.now();
-      if (!opts.skipAutoSnapshot && nowMs - lastAutoSnapshotMs > AUTO_SNAPSHOT_INTERVAL_MS) {
-        createSnapshot(data, opts.snapshotReason || "定時自動快照");
+    function markDataChanged(skipAutoSnapReason) {
+      const currentCount =
+        typeof prefs.changesSinceExport === "number" ? prefs.changesSinceExport : 0;
+      prefs.changesSinceExport = currentCount + 1;
+      savePrefs();
+      renderBackupReminder();
+
+      if (
+        skipAutoSnapReason &&
+        Date.now() - lastAutoSnapshotMs > AUTO_SNAPSHOT_INTERVAL_MS
+      ) {
+        createSnapshot(notes, skipAutoSnapReason);
       }
-
-      if (!localOk) {
-        showStatus("瀏覽器小抽屜空間可能已滿，已嘗試改存大倉庫；建議先點上方匯出 JSON 備份檔。", true);
-      }
-
-      return localOk || idbAvailable;
     }
 
     // --- 介面偏好與備份提醒設定 ---
@@ -2186,7 +2447,7 @@
         lastExportAt: null,
         reminderDays: 7,
         reminderChanges: 5,
-        changesSinceExport: null, // null 代表舊版首次升級，啟動時自動依現有筆數初始化
+        changesSinceExport: 0,
         reminderSnoozeUntil: null
       };
       try {
@@ -2215,7 +2476,7 @@
           Number.isFinite(parsed.changesSinceExport) &&
           parsed.changesSinceExport >= 0
             ? Math.floor(parsed.changesSinceExport)
-            : null;
+            : 0;
 
         return {
           fontSize: ["small", "medium", "large"].includes(parsed.fontSize) ? parsed.fontSize : "medium",
@@ -2248,11 +2509,9 @@
       }
     }
 
-    // 計算並更新「備份提醒」狀態與頂端橫幅
     function getBackupReminderReasons() {
       const reasons = [];
-      const totalCount = notes.length;
-      if (totalCount === 0) {
+      if (!isLoggedIn || notes.length === 0) {
         return { reasons, daysElapsed: 0, changesCount: prefs.changesSinceExport || 0 };
       }
 
@@ -2262,7 +2521,6 @@
       if (prefs.lastExportAt && !Number.isNaN(Date.parse(prefs.lastExportAt))) {
         daysElapsed = Math.max(0, (nowMs - Date.parse(prefs.lastExportAt)) / DAY_MS);
       } else {
-        // 還沒匯出過：以最早那筆筆記的建立時間當作起算點
         let oldestMs = nowMs;
         for (const note of notes) {
           const t = Date.parse(note.createdAt);
@@ -2294,6 +2552,11 @@
     }
 
     function renderBackupReminder() {
+      if (!isLoggedIn) {
+        backupReminderBanner.hidden = true;
+        return;
+      }
+
       reminderDaysSelect.value = String(prefs.reminderDays);
       reminderChangesSelect.value = String(prefs.reminderChanges);
 
@@ -2337,7 +2600,7 @@
         reminderTitle.textContent = "建議下載一份筆記備份檔";
         reminderDesc.textContent =
           reasons.join("；") +
-          "。目前資料仍只存在這台瀏覽器裡，花一秒下載 .json 留底最安心！";
+          "。雖然已啟用雲端同步，偶爾下載一份 .json 離線留底，遇到誤刪或跨裝置同時編輯時仍多一層保險！";
         reminderSnoozeBtn.textContent = "稍後提醒（24 小時）";
         backupReminderBanner.hidden = false;
       } else {
@@ -2346,7 +2609,7 @@
       }
     }
 
-    // 匯出 JSON 備份檔（頂端提醒橫幅與面板按鈕共用）
+    // 匯出 JSON 備份檔（移除雲端內部擁有者欄位，確保匯入其他帳號時乾淨安全）
     function exportBackupFile() {
       try {
         const now = new Date();
@@ -2355,11 +2618,12 @@
         const dd = String(now.getDate()).padStart(2, "0");
         const filename = "multi-tag-notes-backup-" + yyyy + "-" + mm + "-" + dd + ".json";
 
+        const cleanNotes = notes.map(normalizeNote).filter(Boolean);
         const backupPayload = {
           app: "multi-tag-notes",
-          version: 1,
+          version: 2,
           exportedAt: now.toISOString(),
-          notes: notes
+          notes: cleanNotes
         };
 
         const blob = new Blob([JSON.stringify(backupPayload, null, 2)], {
@@ -2382,7 +2646,7 @@
         renderLastExportInfo();
         renderBackupReminder();
 
-        const msg = "已匯出備份檔：" + filename + "（共 " + notes.length + " 筆資料，備份提醒已歸零）";
+        const msg = "已匯出備份檔：" + filename + "（共 " + cleanNotes.length + " 筆資料，備份提醒已歸零）";
         showBackupStatus(msg, false);
         showStatus(msg, false);
       } catch (err) {
@@ -2420,8 +2684,18 @@
       savePrefs();
     }
 
-    // --- 自動暫存草稿（新增區） ---
+    // --- 自動暫存草稿（依帳號分開保存） ---
+    function clearDraftInputsOnly() {
+      titleInput.value = "";
+      noteInput.value = "";
+      tagInput.value = "";
+      draftStatus.hidden = true;
+      clearDraftBtn.hidden = true;
+    }
+
     function saveDraft() {
+      const key = getDraftKey();
+      if (!key) return;
       const title = titleInput.value;
       const text = noteInput.value;
       const tags = tagInput.value;
@@ -2429,12 +2703,12 @@
 
       try {
         if (!hasContent) {
-          localStorage.removeItem(DRAFT_KEY);
+          localStorage.removeItem(key);
           draftStatus.hidden = true;
           clearDraftBtn.hidden = true;
         } else {
           localStorage.setItem(
-            DRAFT_KEY,
+            key,
             JSON.stringify({ title, text, tags, updatedAt: new Date().toISOString() })
           );
           draftStatus.textContent = "草稿已自動暫存（" + formatClock(new Date()) + "）";
@@ -2447,8 +2721,11 @@
     }
 
     function loadDraft() {
+      clearDraftInputsOnly();
+      const key = getDraftKey();
+      if (!key) return;
       try {
-        const raw = localStorage.getItem(DRAFT_KEY);
+        const raw = localStorage.getItem(key);
         if (!raw) return;
         const parsed = JSON.parse(raw);
         if (!parsed || typeof parsed !== "object") return;
@@ -2472,22 +2749,21 @@
     }
 
     function clearDraft() {
-      titleInput.value = "";
-      noteInput.value = "";
-      tagInput.value = "";
-      try {
-        localStorage.removeItem(DRAFT_KEY);
-      } catch (err) {
-        console.error("清除新增草稿失敗：", err);
+      clearDraftInputsOnly();
+      const key = getDraftKey();
+      if (key) {
+        try {
+          localStorage.removeItem(key);
+        } catch (err) {
+          console.error("清除新增草稿失敗：", err);
+        }
       }
-      draftStatus.hidden = true;
-      clearDraftBtn.hidden = true;
       renderQuickTags();
     }
 
-    // --- 自動暫存草稿（編輯卡片） ---
     function saveEditDraft() {
-      if (!editingNoteId) return;
+      const key = getEditDraftKey();
+      if (!key || !editingNoteId) return;
       try {
         const payload = {
           noteId: editingNoteId,
@@ -2497,7 +2773,7 @@
           tagInput: editingTagInput,
           updatedAt: new Date().toISOString()
         };
-        localStorage.setItem(EDIT_DRAFT_KEY, JSON.stringify(payload));
+        localStorage.setItem(key, JSON.stringify(payload));
         const noticeEl = document.getElementById("editDraftNotice");
         if (noticeEl) {
           noticeEl.textContent = "已自動暫存草稿（" + formatClock(new Date()) + "）";
@@ -2508,16 +2784,20 @@
     }
 
     function clearEditDraft() {
+      const key = getEditDraftKey();
+      if (!key) return;
       try {
-        localStorage.removeItem(EDIT_DRAFT_KEY);
+        localStorage.removeItem(key);
       } catch (err) {
         console.error("清除編輯草稿失敗：", err);
       }
     }
 
     function restoreEditDraftIfAny() {
+      const key = getEditDraftKey();
+      if (!key || notes.length === 0) return;
       try {
-        const raw = localStorage.getItem(EDIT_DRAFT_KEY);
+        const raw = localStorage.getItem(key);
         if (!raw) return;
         const parsed = JSON.parse(raw);
         if (!parsed || typeof parsed.noteId !== "string") {
@@ -2525,10 +2805,7 @@
           return;
         }
         const target = notes.find((item) => item.id === parsed.noteId && item.deletedAt === null);
-        if (!target) {
-          clearEditDraft();
-          return;
-        }
+        if (!target) return;
 
         activeTab = target.archived ? "archive" : "active";
         editingNoteId = target.id;
@@ -2544,9 +2821,301 @@
     }
 
     function flushAllDrafts() {
+      if (!isLoggedIn) return;
       saveDraft();
       if (editingNoteId) {
         saveEditDraft();
+      }
+    }
+
+    // --- 第三階段：自訂深色 Email + OTP 互動畫面繪製（全程使用 textContent） ---
+    function getAlertText(alertObj) {
+      if (!alertObj) return "";
+      if (alertObj.messageCode && ALERT_CODE_MESSAGES[alertObj.messageCode]) {
+        return ALERT_CODE_MESSAGES[alertObj.messageCode];
+      }
+      return typeof alertObj.message === "string" ? alertObj.message : "發生未知提示。";
+    }
+
+    function renderIdleLoginForm() {
+      authTitle.textContent = "登入你的雲端筆記本";
+      authDesc.textContent = "請輸入你的 Email，系統會寄送一次性驗證碼（OTP）到信箱。";
+      authAlerts.textContent = "";
+      authAlerts.hidden = true;
+      authContent.textContent = "";
+      authFootnote.hidden = false;
+
+      const form = document.createElement("form");
+      const label = document.createElement("label");
+      label.setAttribute("for", "loginEmailInput");
+      label.textContent = "電子郵件（Email）";
+      form.appendChild(label);
+
+      const emailInput = document.createElement("input");
+      emailInput.id = "loginEmailInput";
+      emailInput.type = "email";
+      emailInput.autocomplete = "email";
+      emailInput.inputMode = "email";
+      emailInput.placeholder = "例如：you@example.com";
+      emailInput.required = true;
+      emailInput.disabled = !cloudReady || window.location.protocol === "file:";
+      form.appendChild(emailInput);
+
+      const submitBtn = document.createElement("button");
+      submitBtn.type = "submit";
+      submitBtn.className = "btn-primary";
+      submitBtn.textContent = isSendingLogin ? "正在寄送驗證碼…" : "寄送登入驗證碼";
+      submitBtn.disabled = !cloudReady || isSendingLogin || window.location.protocol === "file:";
+      form.appendChild(submitBtn);
+
+      form.addEventListener("submit", async (event) => {
+        event.preventDefault();
+        if (!db || !cloudReady || isSendingLogin) return;
+
+        const email = emailInput.value.trim();
+        if (!email || !email.includes("@")) {
+          showAuthStatus("請輸入有效的 Email 地址。", true);
+          emailInput.focus();
+          return;
+        }
+        if (!navigator.onLine) {
+          showAuthStatus("目前處於離線狀態，首次登入需要網路才能收取 Email 驗證碼。", true);
+          return;
+        }
+
+        isSendingLogin = true;
+        submitBtn.disabled = true;
+        submitBtn.textContent = "正在寄送驗證碼…";
+        try {
+          await db.cloud.login({
+            grant_type: "otp",
+            email: email
+          });
+        } catch (err) {
+          console.error("寄送 OTP 登入請求失敗：", err);
+          showAuthStatus(
+            "登入請求失敗：" + (err && err.message ? err.message : "請確認網路連線、資料庫網址與白名單設定。"),
+            true
+          );
+        } finally {
+          isSendingLogin = false;
+          if (!currentUserInteraction && !isLoggedIn) {
+            submitBtn.disabled = !cloudReady || window.location.protocol === "file:";
+            submitBtn.textContent = "寄送登入驗證碼";
+          }
+        }
+      });
+
+      authContent.appendChild(form);
+    }
+
+    function renderInteractionForm(ui) {
+      const titleMap = {
+        email: "輸入登入 Email",
+        otp: "輸入一次性驗證碼（OTP）",
+        "message-alert": "系統通知",
+        "logout-confirmation": "確認是否登出"
+      };
+      authTitle.textContent = titleMap[ui.type] || ui.title || "帳號驗證";
+
+      if (ui.type === "otp") {
+        authDesc.textContent = "請查看剛剛收到的 Email，輸入信中的一次性驗證碼完成登入。";
+      } else if (ui.type === "email") {
+        authDesc.textContent = "請輸入要登入的電子郵件地址，系統會寄送驗證碼。";
+      } else if (ui.type === "logout-confirmation") {
+        authDesc.textContent = "請確認以下提醒後再決定是否登出。";
+      } else {
+        authDesc.textContent = "";
+      }
+      authFootnote.hidden = ui.type === "logout-confirmation" || ui.type === "message-alert";
+
+      // 顯示伺服器回傳的提醒／錯誤訊息
+      authAlerts.textContent = "";
+      const alerts = Array.isArray(ui.alerts) ? ui.alerts : [];
+      if (alerts.length > 0) {
+        for (const a of alerts) {
+          const box = document.createElement("div");
+          const kind = a.type === "error" ? "error" : a.type === "warning" ? "warning" : "info";
+          box.className = "auth-alert " + kind;
+          box.textContent = getAlertText(a);
+
+          if (typeof a.copyText === "string" && a.copyText.trim() !== "") {
+            const copyWrap = document.createElement("div");
+            copyWrap.className = "auth-alert-copy";
+            const copyBtn = document.createElement("button");
+            copyBtn.type = "button";
+            copyBtn.className = "btn-secondary";
+            copyBtn.textContent = "複製參考指令";
+            copyBtn.addEventListener("click", async () => {
+              const ok = await copyTextSafely(a.copyText);
+              copyBtn.textContent = ok ? "已複製 ✓" : "複製失敗";
+            });
+            copyWrap.appendChild(copyBtn);
+            box.appendChild(copyWrap);
+          }
+          authAlerts.appendChild(box);
+        }
+        authAlerts.hidden = false;
+      } else {
+        authAlerts.hidden = true;
+      }
+
+      authContent.textContent = "";
+
+      // 若未來有額外選項按鈕（目前 socialAuth: false 不會觸發 OAuth）
+      if (Array.isArray(ui.options) && ui.options.length > 0) {
+        const optsWrap = document.createElement("div");
+        optsWrap.className = "auth-options";
+        for (const opt of ui.options) {
+          const optBtn = document.createElement("button");
+          optBtn.type = "button";
+          optBtn.className = "btn-secondary";
+          optBtn.textContent = opt.displayName || opt.value;
+          optBtn.addEventListener("click", () => {
+            ui.onSubmit({ [opt.name]: opt.value });
+          });
+          optsWrap.appendChild(optBtn);
+        }
+        authContent.appendChild(optsWrap);
+      }
+
+      const form = document.createElement("form");
+      const fieldEntries = ui.fields ? Object.entries(ui.fields) : [];
+      const inputMap = {};
+      let firstInputEl = null;
+
+      for (const [fieldName, fieldSpec] of fieldEntries) {
+        const label = document.createElement("label");
+        const inputId = "authField_" + fieldName;
+        label.setAttribute("for", inputId);
+
+        if (fieldName === "otp" || fieldSpec.type === "otp") {
+          label.textContent = "一次性驗證碼（OTP）";
+        } else if (fieldName === "email" || fieldSpec.type === "email") {
+          label.textContent = "電子郵件（Email）";
+        } else {
+          label.textContent = fieldSpec.label || fieldName;
+        }
+        form.appendChild(label);
+
+        const input = document.createElement("input");
+        input.id = inputId;
+        if (fieldName === "email" || fieldSpec.type === "email") {
+          input.type = "email";
+          input.autocomplete = "email";
+          input.inputMode = "email";
+        } else if (fieldSpec.type === "password") {
+          input.type = "password";
+        } else {
+          input.type = "text";
+        }
+
+        if (fieldName === "otp" || fieldSpec.type === "otp") {
+          input.autocomplete = "one-time-code";
+          input.placeholder = "請輸入信件中的驗證碼";
+        } else if (fieldSpec.placeholder) {
+          input.placeholder = fieldSpec.placeholder;
+        }
+
+        input.required = true;
+        inputMap[fieldName] = input;
+        if (!firstInputEl) firstInputEl = input;
+        form.appendChild(input);
+      }
+
+      const actions = document.createElement("div");
+      actions.className = "auth-actions";
+
+      const submitBtn = document.createElement("button");
+      submitBtn.type = "submit";
+      submitBtn.className = ui.type === "logout-confirmation" ? "btn-danger" : "btn-primary";
+      if (ui.type === "otp") {
+        submitBtn.textContent = "驗證並登入";
+      } else if (ui.type === "email") {
+        submitBtn.textContent = "寄送登入驗證碼";
+      } else if (ui.type === "logout-confirmation") {
+        submitBtn.textContent = "仍要登出";
+      } else if (ui.type === "message-alert") {
+        submitBtn.textContent = "我知道了";
+      } else {
+        submitBtn.textContent = ui.submitLabel || "送出";
+      }
+      actions.appendChild(submitBtn);
+
+      if (ui.cancelLabel) {
+        const cancelBtn = document.createElement("button");
+        cancelBtn.type = "button";
+        cancelBtn.className = "btn-secondary";
+        cancelBtn.textContent = ui.type === "logout-confirmation" ? "先留著" : "取消";
+        cancelBtn.addEventListener("click", () => {
+          ui.onCancel();
+        });
+        actions.appendChild(cancelBtn);
+      }
+
+      form.appendChild(actions);
+
+      form.addEventListener("submit", (event) => {
+        event.preventDefault();
+        const params = {};
+        for (const [fieldName, inputEl] of Object.entries(inputMap)) {
+          const val = inputEl.value.trim();
+          if (!val) {
+            showAuthStatus("請先填寫欄位再送出。", true);
+            inputEl.focus();
+            return;
+          }
+          params[fieldName] = val;
+        }
+        submitBtn.disabled = true;
+        submitBtn.textContent = "處理中…";
+        ui.onSubmit(params);
+      });
+
+      authContent.appendChild(form);
+      if (firstInputEl) {
+        setTimeout(() => firstInputEl.focus({ preventScroll: true }), 80);
+      }
+    }
+
+    function updateAuthView() {
+      if (isAuthLoading && cloudReady) {
+        accountBar.hidden = true;
+        appWorkspace.hidden = true;
+        authCard.hidden = false;
+        authTitle.textContent = "正在啟動筆記本…";
+        authDesc.textContent = "正在讀取這台裝置的登入狀態與離線資料，請稍候。";
+        authAlerts.hidden = true;
+        authContent.textContent = "";
+        authFootnote.hidden = true;
+        return;
+      }
+
+      if (isLoggedIn) {
+        accountBar.hidden = false;
+        accountEmailLabel.textContent = currentUserEmail || currentUserId || "已登入帳號";
+        appWorkspace.hidden = false;
+
+        // 已登入狀態下，只有需要確認登出或顯示重要通知時才在頂端顯示互動卡片
+        if (currentUserInteraction) {
+          renderInteractionForm(currentUserInteraction);
+          authCard.hidden = false;
+          authCard.scrollIntoView({ behavior: "smooth", block: "start" });
+        } else {
+          authCard.hidden = true;
+          authContent.textContent = "";
+        }
+      } else {
+        accountBar.hidden = true;
+        appWorkspace.hidden = true;
+        backupReminderBanner.hidden = true;
+        authCard.hidden = false;
+
+        if (currentUserInteraction) {
+          renderInteractionForm(currentUserInteraction);
+        } else {
+          renderIdleLoginForm();
+        }
       }
     }
 
@@ -2871,7 +3440,11 @@
         errorEl.hidden = true;
       }
 
-      function commitEdit() {
+      async function commitEdit() {
+        if (!db || !isLoggedIn) {
+          showEditError("目前尚未登入，請先登入後再儲存修改。");
+          return;
+        }
         const nextText = editingText.trim();
         if (!nextText) {
           showEditError("文字內容不能是空的，請先輸入內容。");
@@ -2880,32 +3453,47 @@
         }
         const pendingTags = parseTags(editingTagInput);
         const nextTags = mergeUniqueTags(editingTags, pendingTags);
+        const updatedAt = new Date().toISOString();
         const updatedNote = {
           id: note.id,
           title: editingTitle.trim(),
           text: nextText,
           tags: nextTags,
           createdAt: note.createdAt,
-          updatedAt: new Date().toISOString(),
+          updatedAt: updatedAt,
           archived: note.archived,
           deletedAt: note.deletedAt
         };
 
-        const nextNotes = notes.map((item) => (item.id === note.id ? updatedNote : item));
-        if (saveNotes(nextNotes, { snapshotReason: "編輯筆記後自動快照" })) {
-          notes = nextNotes;
+        saveBtn.disabled = true;
+        saveBtn.textContent = "儲存中…";
+        try {
+          // 優先只更新變更欄位；若其他裝置剛刪除了這筆，改用 put 安全保留你的文字
+          const updatedCount = await db.notes.update(note.id, {
+            title: updatedNote.title,
+            text: updatedNote.text,
+            tags: updatedNote.tags,
+            updatedAt: updatedNote.updatedAt
+          });
+          if (updatedCount === 0) {
+            await db.notes.put(updatedNote);
+          }
           clearEditDraft();
           resetEditingState();
+          markDataChanged("編輯筆記後自動快照");
           const stillVisible = filterNotes([updatedNote]).length > 0;
           showStatus(
             stillVisible
-              ? "已更新筆記內容與標籤！"
+              ? "已更新筆記內容與標籤（並排入雲端同步）！"
               : "已更新筆記！因目前篩選條件限制，此筆暫時隱藏。",
             false
           );
           render();
-        } else {
-          showEditError("儲存失敗，你的修改仍保留在畫面上，請匯出備份檔保存。");
+        } catch (err) {
+          console.error("更新雲端筆記失敗：", err);
+          showEditError("儲存失敗，你的修改仍保留在畫面上，請稍後再試或先匯出備份檔。");
+          saveBtn.disabled = false;
+          saveBtn.textContent = "儲存修改";
         }
       }
 
@@ -3085,6 +3673,10 @@
     }
 
     function render() {
+      if (!isLoggedIn) {
+        return;
+      }
+
       renderStats();
       renderQuickTags();
       renderGlobalTagSelect();
@@ -3340,18 +3932,22 @@
           restoreBtn.type = "button";
           restoreBtn.className = "btn-restore";
           restoreBtn.textContent = "復原";
-          restoreBtn.addEventListener("click", () => {
-            const nextNotes = notes.map((item) =>
-              item.id === note.id ? { ...item, deletedAt: null } : item
-            );
-            if (saveNotes(nextNotes, { snapshotReason: "從垃圾桶復原筆記" })) {
-              notes = nextNotes;
+          restoreBtn.addEventListener("click", async () => {
+            if (!db || !isLoggedIn) return;
+            try {
+              await db.notes.update(note.id, {
+                deletedAt: null,
+                updatedAt: new Date().toISOString()
+              });
               if (lastDeletedNoteId === note.id) hideUndoToast();
+              markDataChanged("從垃圾桶復原筆記");
               showStatus(
                 note.archived ? "已復原回「封存區」。" : "已復原回「使用中」。",
                 false
               );
-              render();
+            } catch (err) {
+              console.error("復原失敗：", err);
+              showStatus("復原失敗，請稍後再試。", true);
             }
           });
           actionsWrap.appendChild(restoreBtn);
@@ -3361,16 +3957,19 @@
           purgeBtn.className = "btn-delete";
           purgeBtn.textContent = "永久刪除";
           purgeBtn.addEventListener("click", async () => {
-            const confirmed = window.confirm("確定要「永久刪除」這筆筆記嗎？系統會先自動留一份快照，再刪除這筆。");
+            if (!db || !isLoggedIn) return;
+            const confirmed = window.confirm("確定要「永久刪除」這筆筆記嗎？系統會先自動留一份本機快照，再刪除這筆。");
             if (!confirmed) return;
 
-            await createSnapshot(notes, "永久刪除單筆前");
-            const nextNotes = notes.filter((item) => item.id !== note.id);
-            if (saveNotes(nextNotes, { skipAutoSnapshot: true })) {
-              notes = nextNotes;
+            try {
+              await createSnapshot(notes, "永久刪除單筆前");
+              await db.notes.delete(note.id);
               if (lastDeletedNoteId === note.id) hideUndoToast();
-              showStatus("已永久刪除這筆筆記（可在「自動歷史快照」救回）。", false);
-              render();
+              markDataChanged();
+              showStatus("已永久刪除這筆筆記（可在這台裝置的「自動歷史快照」救回）。", false);
+            } catch (err) {
+              console.error("永久刪除失敗：", err);
+              showStatus("刪除失敗，請稍後再試。", true);
             }
           });
           actionsWrap.appendChild(purgeBtn);
@@ -3386,15 +3985,19 @@
           archiveBtn.type = "button";
           archiveBtn.className = "btn-archive";
           archiveBtn.textContent = note.archived ? "取消封存" : "封存";
-          archiveBtn.addEventListener("click", () => {
+          archiveBtn.addEventListener("click", async () => {
+            if (!db || !isLoggedIn) return;
             const nextArchived = !note.archived;
-            const nextNotes = notes.map((item) =>
-              item.id === note.id ? { ...item, archived: nextArchived } : item
-            );
-            if (saveNotes(nextNotes, { snapshotReason: nextArchived ? "封存筆記" : "取消封存" })) {
-              notes = nextNotes;
+            try {
+              await db.notes.update(note.id, {
+                archived: nextArchived,
+                updatedAt: new Date().toISOString()
+              });
+              markDataChanged(nextArchived ? "封存筆記" : "取消封存");
               showStatus(nextArchived ? "已移至「封存區」。" : "已移回「使用中」。", false);
-              render();
+            } catch (err) {
+              console.error("封存切換失敗：", err);
+              showStatus("操作失敗，請稍後再試。", true);
             }
           });
           actionsWrap.appendChild(archiveBtn);
@@ -3404,16 +4007,19 @@
           deleteBtn.className = "btn-delete";
           deleteBtn.textContent = "刪除";
           deleteBtn.addEventListener("click", async () => {
-            await createSnapshot(notes, "移至垃圾桶前");
-            const nextNotes = notes.map((item) =>
-              item.id === note.id
-                ? { ...item, deletedAt: new Date().toISOString() }
-                : item
-            );
-            if (saveNotes(nextNotes, { skipAutoSnapshot: true })) {
-              notes = nextNotes;
+            if (!db || !isLoggedIn) return;
+            try {
+              await createSnapshot(notes, "移至垃圾桶前");
+              const nowIso = new Date().toISOString();
+              await db.notes.update(note.id, {
+                deletedAt: nowIso,
+                updatedAt: nowIso
+              });
+              markDataChanged();
               showUndoToast(note.id, "已將筆記移至垃圾桶");
-              render();
+            } catch (err) {
+              console.error("移至垃圾桶失敗：", err);
+              showStatus("刪除失敗，請稍後再試。", true);
             }
           });
           actionsWrap.appendChild(deleteBtn);
@@ -3425,7 +4031,9 @@
       }
     }
 
-    function submitNewNote() {
+    async function submitNewNote() {
+      if (!db || !isLoggedIn || isWritingNote) return;
+
       const title = titleInput.value.trim();
       const text = noteInput.value.trim();
       if (!text) {
@@ -3436,6 +4044,7 @@
 
       const tags = parseTags(tagInput.value);
       const now = new Date().toISOString();
+      // 不手動指定 owner／realmId，Dexie Cloud 會自動綁定到目前登入帳號的私人空間
       const newNote = {
         id: generateId(),
         title: title,
@@ -3447,19 +4056,28 @@
         deletedAt: null
       };
 
-      const nextNotes = [newNote, ...notes];
-      if (saveNotes(nextNotes, { snapshotReason: "新增筆記後自動快照" })) {
-        notes = nextNotes;
+      isWritingNote = true;
+      submitNoteBtn.disabled = true;
+      submitNoteBtn.textContent = "儲存中…";
+      try {
+        await db.notes.add(newNote);
         clearDraft();
         if (activeTab !== "active") activeTab = "active";
+        markDataChanged("新增筆記後自動快照");
         showStatus(
           tags.length > 0
-            ? "已儲存！共加上 " + tags.length + " 個標籤。"
-            : "已儲存文字（尚未加上標籤）。",
+            ? "已儲存並排入雲端同步！共加上 " + tags.length + " 個標籤。"
+            : "已儲存文字並排入雲端同步（尚未加上標籤）。",
           false
         );
-        render();
         noteInput.focus();
+      } catch (err) {
+        console.error("新增筆記失敗：", err);
+        showStatus("儲存失敗，你的輸入仍保留在框內，請稍後再試或先複製備份。", true);
+      } finally {
+        isWritingNote = false;
+        submitNoteBtn.disabled = false;
+        submitNoteBtn.textContent = "儲存這段文字";
       }
     }
 
@@ -3473,10 +4091,10 @@
       try {
         const isPersisted = await navigator.storage.persisted();
         if (isPersisted) {
-          persistStatusText.textContent = "狀態：已開啟「優先保留資料」（瀏覽器較不會自動清掉暫存；但仍建議定期備份）。";
+          persistStatusText.textContent = "狀態：已開啟「優先保留資料」（瀏覽器較不會自動清掉暫存；仍建議定期匯出備份）。";
           requestPersistBtn.hidden = true;
         } else {
-          persistStatusText.textContent = "狀態：一般保存模式（空間緊張或久未開啟時瀏覽器可能清除資料）。";
+          persistStatusText.textContent = "狀態：一般保存模式（空間緊張或久未開啟時瀏覽器可能清除本機暫存）。";
           requestPersistBtn.hidden = typeof navigator.storage.persist !== "function";
         }
       } catch {
@@ -3494,12 +4112,50 @@
           requestPersistBtn.hidden = true;
           showBackupStatus("已開啟瀏覽器優先保留權限！", false);
         } else {
-          persistStatusText.textContent = "瀏覽器目前尚未核准自動保留（常見於本機測試環境；部署到 HTTPS 並加入主畫面後通常較容易核准）。";
-          showBackupStatus("瀏覽器暫未核准，可先依賴備份提醒、自動快照與定期匯出 JSON 備份。", false);
+          persistStatusText.textContent = "瀏覽器目前尚未核准自動保留（部署到 HTTPS 並加入主畫面後通常較容易核准）。";
+          showBackupStatus("瀏覽器暫未核准，可先依賴雲端同步、自動快照與定期匯出 JSON。", false);
         }
       } catch (err) {
         console.warn("申請 persist 失敗：", err);
-        showBackupStatus("申請失敗，你的資料仍保存在雙層本機空間中。", true);
+        showBackupStatus("申請失敗，你的資料仍保存在雲端與離線快取中。", true);
+      }
+    });
+
+    // --- 帳號同步與登出按鈕事件 ---
+    manualSyncBtn.addEventListener("click", async () => {
+      if (!db || !isLoggedIn) return;
+      if (!navigator.onLine) {
+        showStatus("目前處於離線狀態，恢復網路後會自動同步。", true);
+        return;
+      }
+      manualSyncBtn.disabled = true;
+      manualSyncBtn.textContent = "同步中…";
+      try {
+        await db.cloud.sync();
+        showStatus("已觸發立即同步！", false);
+      } catch (err) {
+        console.error("手動同步失敗：", err);
+        showStatus("立即同步失敗：" + (err && err.message ? err.message : "請檢查網路連線。"), true);
+      } finally {
+        manualSyncBtn.disabled = false;
+        manualSyncBtn.textContent = "立即同步";
+      }
+    });
+
+    logoutBtn.addEventListener("click", async () => {
+      if (!db || !isLoggedIn) return;
+      if (hasUnsavedChanges()) {
+        const confirmed = window.confirm("目前有尚未儲存的編輯草稿，確定要登出嗎？");
+        if (!confirmed) return;
+      }
+      logoutBtn.disabled = true;
+      try {
+        await db.cloud.logout();
+      } catch (err) {
+        console.error("登出失敗：", err);
+        showStatus("登出時發生錯誤，請稍後再試。", true);
+      } finally {
+        logoutBtn.disabled = false;
       }
     });
 
@@ -3656,43 +4312,50 @@
     });
 
     emptyTrashBtn.addEventListener("click", async () => {
-      const trashCount = notes.filter((n) => n.deletedAt !== null).length;
-      if (trashCount === 0) return;
+      if (!db || !isLoggedIn) return;
+      const trashedIds = notes.filter((n) => n.deletedAt !== null).map((n) => n.id);
+      if (trashedIds.length === 0) return;
       const confirmed = window.confirm(
-        "確定要清空垃圾桶嗎？這 " + trashCount + " 筆筆記會移除（清空前會自動拍一份歷史快照備份）。"
+        "確定要清空垃圾桶嗎？這 " + trashedIds.length + " 筆筆記會移除（清空前會自動拍一份本機歷史快照）。"
       );
       if (!confirmed) return;
 
-      await createSnapshot(notes, "清空垃圾桶前");
-      const nextNotes = notes.filter((n) => n.deletedAt === null);
-      if (saveNotes(nextNotes, { skipAutoSnapshot: true })) {
-        notes = nextNotes;
+      try {
+        await createSnapshot(notes, "清空垃圾桶前");
+        await db.notes.bulkDelete(trashedIds);
         hideUndoToast();
-        showStatus("已清空垃圾桶（若誤刪可從「自動歷史快照」還原）。", false);
-        render();
+        markDataChanged();
+        showStatus("已清空垃圾桶（若誤刪可從這台裝置的「自動歷史快照」還原）。", false);
+      } catch (err) {
+        console.error("清空垃圾桶失敗：", err);
+        showStatus("清空失敗，請稍後再試。", true);
       }
     });
 
-    undoBtn.addEventListener("click", () => {
-      if (!lastDeletedNoteId) {
+    undoBtn.addEventListener("click", async () => {
+      if (!db || !isLoggedIn || !lastDeletedNoteId || lastDeletedOwnerId !== currentUserId) {
         hideUndoToast();
         return;
       }
       const targetId = lastDeletedNoteId;
-      const nextNotes = notes.map((item) =>
-        item.id === targetId ? { ...item, deletedAt: null } : item
-      );
-      if (saveNotes(nextNotes, { snapshotReason: "復原刪除筆記" })) {
-        notes = nextNotes;
+      try {
+        await db.notes.update(targetId, {
+          deletedAt: null,
+          updatedAt: new Date().toISOString()
+        });
         hideUndoToast();
+        markDataChanged("復原刪除筆記");
         showStatus("已復原剛才刪除的筆記！", false);
-        render();
+      } catch (err) {
+        console.error("即時復原失敗：", err);
+        showStatus("復原失敗，請到垃圾桶手動復原。", true);
       }
     });
     undoCloseBtn.addEventListener("click", hideUndoToast);
 
-    // 標籤全域改名／合併／刪除
+    // 標籤全域改名／合併／刪除（以交易只更新有影響的筆記）
     renameTagBtn.addEventListener("click", async () => {
+      if (!db || !isLoggedIn) return;
       const oldTag = globalTagSelect.value;
       if (!oldTag) return;
 
@@ -3714,35 +4377,32 @@
       const isCaseOnlyRename = oldLower === newLower;
 
       const liveNotes = notes.filter((n) => n.deletedAt === null);
-      const affectedCount = liveNotes.filter((n) =>
+      const affectedNotes = liveNotes.filter((n) =>
         n.tags.some((t) => t.toLowerCase() === oldLower)
-      ).length;
+      );
       const targetExists =
         !isCaseOnlyRename &&
         liveNotes.some((n) => n.tags.some((t) => t.toLowerCase() === newLower));
 
       const confirmMsg = targetExists
-        ? "標籤 #" + newTag + " 已存在。確定要把所有 #" + oldTag + "（共 " + affectedCount + " 筆筆記）合併到 #" + newTag + " 嗎？"
-        : "確定要把所有筆記裡的 #" + oldTag + "（共 " + affectedCount + " 筆）改名為 #" + newTag + " 嗎？";
+        ? "標籤 #" + newTag + " 已存在。確定要把所有 #" + oldTag + "（共 " + affectedNotes.length + " 筆筆記）合併到 #" + newTag + " 嗎？"
+        : "確定要把所有筆記裡的 #" + oldTag + "（共 " + affectedNotes.length + " 筆）改名為 #" + newTag + " 嗎？";
 
       if (!window.confirm(confirmMsg)) return;
 
-      await createSnapshot(notes, "改名／合併標籤 #" + oldTag + " 前");
-      const nextNotes = notes.map((note) => {
-        if (note.deletedAt !== null) return note;
-        const hasOld = note.tags.some((t) => t.toLowerCase() === oldLower);
-        if (!hasOld) return note;
+      try {
+        await createSnapshot(notes, "改名／合併標籤 #" + oldTag + " 前");
+        const nowIso = new Date().toISOString();
+        await db.transaction("rw", db.notes, async () => {
+          for (const note of affectedNotes) {
+            const mapped = note.tags.map((t) => (t.toLowerCase() === oldLower ? newTag : t));
+            await db.notes.update(note.id, {
+              tags: mergeUniqueTags([], mapped),
+              updatedAt: nowIso
+            });
+          }
+        });
 
-        const mapped = note.tags.map((t) => (t.toLowerCase() === oldLower ? newTag : t));
-        return {
-          ...note,
-          tags: mergeUniqueTags([], mapped),
-          updatedAt: new Date().toISOString()
-        };
-      });
-
-      if (saveNotes(nextNotes, { skipAutoSnapshot: true, skipChangeCount: affectedCount === 0 })) {
-        notes = nextNotes;
         if (editingNoteId) {
           editingTags = mergeUniqueTags(
             [],
@@ -3760,45 +4420,47 @@
         ).join(" ");
 
         globalTagNewInput.value = "";
+        if (affectedNotes.length > 0) markDataChanged();
         showGlobalTagStatus(
           targetExists
-            ? "已完成合併！共更新 " + affectedCount + " 筆筆記。"
-            : "已將 #" + oldTag + " 改名為 #" + newTag + "（共更新 " + affectedCount + " 筆）。",
+            ? "已完成合併！共更新 " + affectedNotes.length + " 筆筆記。"
+            : "已將 #" + oldTag + " 改名為 #" + newTag + "（共更新 " + affectedNotes.length + " 筆）。",
           false
         );
-        render();
+      } catch (err) {
+        console.error("全域改名／合併標籤失敗：", err);
+        showGlobalTagStatus("標籤更新失敗，資料未被改動。", true);
       }
     });
 
     deleteTagBtn.addEventListener("click", async () => {
+      if (!db || !isLoggedIn) return;
       const targetTag = globalTagSelect.value;
       if (!targetTag) return;
 
       const targetLower = targetTag.toLowerCase();
       const liveNotes = notes.filter((n) => n.deletedAt === null);
-      const affectedCount = liveNotes.filter((n) =>
+      const affectedNotes = liveNotes.filter((n) =>
         n.tags.some((t) => t.toLowerCase() === targetLower)
-      ).length;
+      );
 
       const confirmed = window.confirm(
-        "確定要從所有使用中與封存筆記移除標籤 #" + targetTag + " 嗎？（共影響 " + affectedCount + " 筆，筆記文字本身會保留。）"
+        "確定要從所有使用中與封存筆記移除標籤 #" + targetTag + " 嗎？（共影響 " + affectedNotes.length + " 筆，筆記文字本身會保留。）"
       );
       if (!confirmed) return;
 
-      await createSnapshot(notes, "刪除標籤 #" + targetTag + " 前");
-      const nextNotes = notes.map((note) => {
-        if (note.deletedAt !== null) return note;
-        const hasTag = note.tags.some((t) => t.toLowerCase() === targetLower);
-        if (!hasTag) return note;
-        return {
-          ...note,
-          tags: note.tags.filter((t) => t.toLowerCase() !== targetLower),
-          updatedAt: new Date().toISOString()
-        };
-      });
+      try {
+        await createSnapshot(notes, "刪除標籤 #" + targetTag + " 前");
+        const nowIso = new Date().toISOString();
+        await db.transaction("rw", db.notes, async () => {
+          for (const note of affectedNotes) {
+            await db.notes.update(note.id, {
+              tags: note.tags.filter((t) => t.toLowerCase() !== targetLower),
+              updatedAt: nowIso
+            });
+          }
+        });
 
-      if (saveNotes(nextNotes, { skipAutoSnapshot: true, skipChangeCount: affectedCount === 0 })) {
-        notes = nextNotes;
         if (editingNoteId) {
           editingTags = editingTags.filter((t) => t.toLowerCase() !== targetLower);
           saveEditDraft();
@@ -3810,13 +4472,20 @@
           .filter((t) => t.toLowerCase() !== targetLower)
           .join(" ");
 
-        showGlobalTagStatus("已從 " + affectedCount + " 筆筆記移除標籤 #" + targetTag + "。", false);
-        render();
+        if (affectedNotes.length > 0) markDataChanged();
+        showGlobalTagStatus("已從 " + affectedNotes.length + " 筆筆記移除標籤 #" + targetTag + "。", false);
+      } catch (err) {
+        console.error("全域刪除標籤失敗：", err);
+        showGlobalTagStatus("移除標籤失敗，資料未被改動。", true);
       }
     });
 
-    // 匯入 JSON 備份檔
+    // 匯入 JSON 備份檔（所有匯入資料都會清除舊擁有者欄位，歸入目前登入帳號）
     importFileInput.addEventListener("change", () => {
+      if (!db || !isLoggedIn) {
+        importFileInput.value = "";
+        return;
+      }
       const file = importFileInput.files && importFileInput.files[0];
       if (!file) return;
 
@@ -3843,38 +4512,40 @@
 
           if (importModeOverwrite.checked) {
             const confirmed = window.confirm(
-              "你選擇了「完全覆蓋」。確定要用備份檔的 " + importedNotes.length + " 筆筆記取代目前所有的 " + notes.length + " 筆資料嗎？（覆蓋前會先自動留一份快照）"
+              "你選擇了「完全覆蓋」。確定要用備份檔的 " + importedNotes.length + " 筆筆記取代目前帳號所有的 " + notes.length + " 筆資料嗎？（覆蓋前會先自動留一份本機快照）"
             );
             if (!confirmed) return;
 
             await createSnapshot(notes, "覆蓋匯入前");
-            if (saveNotes(importedNotes, { skipAutoSnapshot: true })) {
-              notes = importedNotes;
-              clearEditDraft();
-              resetEditingState();
-              hideUndoToast();
-              showBackupStatus("已完成覆蓋匯入，目前共有 " + notes.length + " 筆筆記。", false);
-              render();
-            }
+            await replaceAllNotesInCloud(importedNotes);
+            clearEditDraft();
+            resetEditingState();
+            hideUndoToast();
+            markDataChanged();
+            showBackupStatus(
+              "已完成覆蓋匯入並排入雲端同步，目前共有 " + importedNotes.length + " 筆筆記。",
+              false
+            );
           } else {
             await createSnapshot(notes, "合併匯入前");
-            const map = new Map();
+            const existingMap = new Map();
             for (const existing of notes) {
-              map.set(existing.id, existing);
+              existingMap.set(existing.id, existing);
             }
 
+            const toPut = [];
             let addedCount = 0;
             let updatedCount = 0;
             let keptExistingCount = 0;
 
             for (const incoming of importedNotes) {
-              if (!map.has(incoming.id)) {
-                map.set(incoming.id, incoming);
+              if (!existingMap.has(incoming.id)) {
+                toPut.push(incoming);
                 addedCount += 1;
               } else {
-                const current = map.get(incoming.id);
+                const current = existingMap.get(incoming.id);
                 if (Date.parse(incoming.updatedAt) > Date.parse(current.updatedAt)) {
-                  map.set(incoming.id, incoming);
+                  toPut.push(incoming);
                   updatedCount += 1;
                 } else {
                   keptExistingCount += 1;
@@ -3882,24 +4553,25 @@
               }
             }
 
-            const mergedNotes = Array.from(map.values());
-            const hasDiff = addedCount + updatedCount > 0;
-            if (saveNotes(mergedNotes, { skipAutoSnapshot: true, skipChangeCount: !hasDiff })) {
-              notes = mergedNotes;
-              clearEditDraft();
-              resetEditingState();
-              showBackupStatus(
-                "合併完成！新增 " +
-                  addedCount +
-                  " 筆、更新 " +
-                  updatedCount +
-                  " 筆、保留本機較新 " +
-                  keptExistingCount +
-                  " 筆。",
-                false
-              );
-              render();
+            if (toPut.length > 0) {
+              await db.transaction("rw", db.notes, async () => {
+                await db.notes.bulkPut(toPut);
+              });
+              markDataChanged();
             }
+
+            clearEditDraft();
+            resetEditingState();
+            showBackupStatus(
+              "合併完成並排入雲端同步！新增 " +
+                addedCount +
+                " 筆、更新 " +
+                updatedCount +
+                " 筆、保留較新 " +
+                keptExistingCount +
+                " 筆。",
+              false
+            );
           }
         } catch (err) {
           console.error("匯入 JSON 失敗：", err);
@@ -3917,9 +4589,9 @@
       reader.readAsText(file, "UTF-8");
     });
 
-    // 全域電腦鍵盤快捷鍵
+    // 全域電腦鍵盤快捷鍵（未登入時忽略 / 避免誤跳焦點）
     document.addEventListener("keydown", (event) => {
-      if (isImeComposing(event)) return;
+      if (!isLoggedIn || isImeComposing(event)) return;
 
       if (
         event.key === "/" &&
@@ -3957,104 +4629,210 @@
       }
     });
 
-    // 關閉或切換分頁時強制補存草稿；切回畫面時重新檢查是否已跨過提醒天數
+    // 關閉或切換分頁時強制補存草稿；切回畫面時重新檢查備份提醒
     window.addEventListener("pagehide", flushAllDrafts);
     window.addEventListener("beforeunload", flushAllDrafts);
     document.addEventListener("visibilitychange", () => {
       if (document.visibilityState === "hidden") {
         flushAllDrafts();
-      } else {
+      } else if (isLoggedIn) {
         renderBackupReminder();
       }
     });
 
-    // 網路連線狀態變化時，即時更新離線標籤
-    window.addEventListener("online", refreshPwaBadge);
-    window.addEventListener("offline", refreshPwaBadge);
+    // 網路連線狀態變化時，即時更新離線與同步狀態標籤
+    window.addEventListener("online", () => {
+      refreshPwaBadge();
+      renderSyncBadge();
+    });
+    window.addEventListener("offline", () => {
+      refreshPwaBadge();
+      renderSyncBadge();
+    });
 
-    // --- 啟動初始化與雙層資料自動救援 ---
+    // --- 啟動 Dexie Cloud 監聽與即時資料查詢 ---
+    function stopNotesSubscription() {
+      if (notesLiveSub && typeof notesLiveSub.unsubscribe === "function") {
+        notesLiveSub.unsubscribe();
+      }
+      notesLiveSub = null;
+    }
+
+    function startNotesSubscription(expectedUserId) {
+      stopNotesSubscription();
+      const observable = window.Dexie.liveQuery(async () => {
+        const rows = await db.notes.toArray();
+        return rows.map(normalizeNote).filter(Boolean);
+      });
+
+      notesLiveSub = observable.subscribe({
+        next: (rows) => {
+          if (!isLoggedIn || currentUserId !== expectedUserId) return;
+          notes = rows;
+
+          // 如果正在編輯筆記，不要強制重繪整份清單以免打斷游標與打字
+          if (editingNoteId !== null) {
+            renderStats();
+            const stillExists = notes.some(
+              (n) => n.id === editingNoteId && n.deletedAt === null
+            );
+            const noticeEl = document.getElementById("editDraftNotice");
+            if (noticeEl) {
+              noticeEl.textContent = stillExists
+                ? "雲端資料已即時同步（你的編輯草稿已保留）"
+                : "提醒：這筆筆記可能已在其他裝置刪除，按下儲存可保留或按取消。";
+            }
+            return;
+          }
+
+          restoreEditDraftIfAny();
+          render();
+        },
+        error: (err) => {
+          console.error("讀取雲端筆記清單失敗：", err);
+          showStatus("讀取本機同步資料時發生異常，請重新整理網頁。", true);
+        }
+      });
+    }
+
+    function handleUserChange(user) {
+      const nextLoading = Boolean(user && user.isLoading);
+      const nextUserId = user && typeof user.userId === "string" ? user.userId : "";
+      const nextLoggedIn = Boolean(
+        user && user.isLoggedIn && nextUserId && nextUserId !== "unauthorized"
+      );
+      const nextEmail = user && typeof user.email === "string" ? user.email : "";
+
+      const userSwitched =
+        nextLoggedIn !== isLoggedIn || (nextLoggedIn && nextUserId !== currentUserId);
+
+      isAuthLoading = nextLoading;
+      isLoggedIn = nextLoggedIn;
+      currentUserEmail = nextEmail;
+
+      if (userSwitched) {
+        stopNotesSubscription();
+        hideUndoToast();
+        resetEditingState();
+        clearDraftInputsOnly();
+        notes = [];
+        expandedNoteIds.clear();
+        activeTab = "active";
+        searchInput.value = "";
+        excludeInput.value = "";
+        tagFilterInput.value = "";
+        untaggedOnly = false;
+        isPreviewingReminder = false;
+        snapshotList.textContent = "";
+
+        if (nextLoggedIn) {
+          currentUserId = nextUserId;
+          loadDraft();
+          startNotesSubscription(nextUserId);
+          renderSnapshotList();
+        } else {
+          currentUserId = null;
+        }
+      }
+
+      renderSyncBadge();
+      updateAuthView();
+      if (isLoggedIn && editingNoteId === null) {
+        render();
+      }
+    }
+
+    function initCloudDatabase() {
+      if (typeof window.Dexie !== "function") {
+        showCloudConfigError(
+          "找不到 Dexie 本體套件。請確認 notes/vendor/ 資料夾裡有 dexie.min.js（檔名不要多出 .txt）。"
+        );
+        isAuthLoading = false;
+        renderSyncBadge();
+        updateAuthView();
+        return;
+      }
+
+      const addonFn = resolveDexieCloudAddon();
+      if (!addonFn) {
+        showCloudConfigError(
+          "找不到 dexie-cloud-addon 外掛函式。請確認 notes/vendor/dexie-cloud-addon.min.js 已正確放入，或按 F12 查看 Console 紅字後回報。"
+        );
+        isAuthLoading = false;
+        renderSyncBadge();
+        updateAuthView();
+        return;
+      }
+
+      if (!isDatabaseUrlConfigured(DEXIE_CLOUD_DATABASE_URL)) {
+        showCloudConfigError(
+          "尚未填入你的雲端資料庫網址！請打開 index.html 搜尋「請換成你的資料庫代號」，改填你本機 D:\\dexie-admin-temp\\dexie-cloud.json 裡的公開 https://xxxx.dexie.cloud 網址後再重新整理。"
+        );
+        isAuthLoading = false;
+        renderSyncBadge();
+        updateAuthView();
+        return;
+      }
+
+      try {
+        db = new window.Dexie(CLOUD_DB_NAME, { addons: [addonFn] });
+        db.version(1).stores({
+          notes: "id, updatedAt, archived, deletedAt"
+        });
+
+        if (!db.cloud) {
+          throw new Error("外掛載入後未產生 db.cloud 物件，請確認複製的是 dist/umd/dexie-cloud-addon.min.js。");
+        }
+
+        // 關鍵設定：關閉預設彈窗與第三方登入，也不要讓套件搶走我們的 sw.js
+        db.cloud.configure({
+          databaseUrl: DEXIE_CLOUD_DATABASE_URL.trim().replace(/\/+$/, ""),
+          requireAuth: false,
+          customLoginGui: true,
+          socialAuth: false,
+          tryUseServiceWorker: false
+        });
+
+        cloudReady = true;
+
+        db.cloud.currentUser.subscribe((user) => {
+          handleUserChange(user);
+        });
+
+        db.cloud.syncState.subscribe((state) => {
+          renderSyncBadge(state);
+        });
+
+        db.cloud.userInteraction.subscribe((ui) => {
+          currentUserInteraction = ui;
+          if (ui) {
+            isSendingLogin = false;
+          }
+          updateAuthView();
+        });
+      } catch (err) {
+        console.error("初始化 Dexie Cloud 失敗：", err);
+        cloudReady = false;
+        isAuthLoading = false;
+        showCloudConfigError(
+          "初始化雲端資料庫失敗：" + (err && err.message ? err.message : "請按 F12 查看 Console。")
+        );
+        renderSyncBadge();
+        updateAuthView();
+      }
+    }
+
+    // --- 啟動初始化 ---
     async function initApp() {
       if (window.location.protocol === "file:") {
         fileProtocolWarn.hidden = false;
       }
 
-      if (prefs.changesSinceExport === null) {
-        prefs.changesSinceExport = notes.filter((n) => n.deletedAt === null).length;
-        savePrefs();
-      }
-
       applyFontSize(prefs.fontSize, false);
-      loadDraft();
-      restoreEditDraftIfAny();
-      render();
-
-      // 註冊第二階段離線快取 Service Worker
       registerServiceWorker();
-
-      const localMeta = readLocalMeta();
-      const hasLocalRaw = (() => {
-        try {
-          return localStorage.getItem(STORAGE_KEY) !== null;
-        } catch {
-          return false;
-        }
-      })();
-
-      const idbBackup = await readLatestFromIDB();
-
-      if (idbBackup && Array.isArray(idbBackup.notes)) {
-        const idbUpdatedMs = Date.parse(idbBackup.updatedAt || "") || 0;
-        const localUpdatedMs = localMeta ? Date.parse(localMeta.updatedAt || "") || 0 : 0;
-
-        const localWiped = !hasLocalRaw && idbBackup.notes.length > 0;
-        const idbStrictlyNewer =
-          localMeta !== null && idbUpdatedMs > localUpdatedMs && idbBackup.notes.length > 0;
-
-        if (localWiped || idbStrictlyNewer) {
-          const recovered = idbBackup.notes.map(normalizeNote).filter(Boolean);
-          notes = recovered;
-          try {
-            localStorage.setItem(STORAGE_KEY, JSON.stringify(recovered));
-            localStorage.setItem(
-              STORAGE_META_KEY,
-              JSON.stringify({ updatedAt: idbBackup.updatedAt, count: recovered.length })
-            );
-          } catch {}
-          restoreEditDraftIfAny();
-          render();
-          showStatus(
-            "偵測到瀏覽器暫存曾遺失或較舊，已自動從本機大倉庫救回 " + recovered.length + " 筆筆記！",
-            false
-          );
-          updateSaveBadge("已從本機大倉庫自動恢復", false);
-        } else {
-          const snaps = await listSnapshots();
-          if (snaps.length === 0 && notes.length > 0) {
-            await createSnapshot(notes, "啟動自動快照");
-          }
-          updateSaveBadge("雙層自動保存已啟用（小抽屜＋大倉庫）", false);
-        }
-      } else {
-        const nowIso = new Date().toISOString();
-        const synced = await writeLatestToIDB(notes, nowIso);
-        if (synced) {
-          try {
-            localStorage.setItem(
-              STORAGE_META_KEY,
-              JSON.stringify({ updatedAt: nowIso, count: notes.length })
-            );
-          } catch {}
-          if (notes.length > 0) {
-            await createSnapshot(notes, "首次建立本機保險庫快照");
-          }
-          updateSaveBadge("雙層自動保存已啟用（小抽屜＋大倉庫）", false);
-        } else {
-          updateSaveBadge("單層本機保存中（建議定期匯出備份）", true);
-        }
-      }
-
+      initCloudDatabase();
+      await openSnapshotDB();
       await checkStoragePersistence();
-      await renderSnapshotList();
     }
 
     initApp();
