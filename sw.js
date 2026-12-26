@@ -1,8 +1,8 @@
 "use strict";
 
-// 快取版本號：新增 vendor/rxjs.umd.min.js，從 v3 升到 v4
-// 啟用後會自動刪除舊版 multi-tag-notes-v3 快取，避免裝置一直讀到舊畫面
-const CACHE_NAME = "multi-tag-notes-v4";
+// 快取版本號：修正離線重整讀到舊版 index.html 的問題，升級到 v6
+// 啟用後會自動刪除舊版快取，避免裝置一直讀到舊畫面
+const CACHE_NAME = "multi-tag-notes-v6";
 
 // 第一次安裝離線小幫手時，要預先存進快取的核心檔案清單（皆使用相對路徑）
 const PRECACHE_URLS = [
@@ -81,14 +81,17 @@ self.addEventListener("fetch", (event) => {
           const networkResponse = await fetch(request);
           // 只在確認回應正常（status 200 且同源 basic）時才更新快取副本
           if (networkResponse && networkResponse.ok && networkResponse.type === "basic") {
+            // 同時更新 ./index.html 與 ./，避免離線重整 /notes/ 時拿到舊快取
             await cache.put("./index.html", networkResponse.clone());
+            await cache.put("./", networkResponse.clone());
           }
           return networkResponse;
         } catch {
+          // 斷網時優先讀取最新更新的 ./index.html，找不到再退回 ./ 或原請求網址
           const cached =
-            (await cache.match(request, { ignoreSearch: true })) ||
             (await cache.match("./index.html")) ||
-            (await cache.match("./"));
+            (await cache.match("./")) ||
+            (await cache.match(request, { ignoreSearch: true }));
           if (cached) return cached;
 
           return new Response("目前為離線狀態，且找不到已快取的頁面。", {
